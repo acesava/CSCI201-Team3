@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
 import Login from './pages/Login';
+import Signup from './pages/Signup';
 
-function App() {
+function ProjectStarter() {
   const [status, setStatus] = useState('Not checked');
   const [checking, setChecking] = useState(false);
   async function checkConnection() {
@@ -47,4 +48,24 @@ function App() {
     </main>
   );
 }
-createRoot(document.getElementById('root')).render(<Login />);
+
+function App() {
+  const path = window.location.pathname;
+
+  switch (path) {
+    case '/signup':
+      return <Signup />;
+
+    case '/login':
+      return <Login />;
+
+    case '/health-check':
+      return <ProjectStarter />;
+
+    default:
+
+      return <Login />;
+  }
+}
+
+createRoot(document.getElementById('root')).render(<App />);
