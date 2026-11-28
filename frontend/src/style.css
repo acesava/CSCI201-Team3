@@ -750,3 +750,125 @@
   max-height: 90vh;
   overflow-y: auto;
 }
+
+/* Home Dashboard */
+
+.home-page {
+  display: flex;
+  min-height: 100vh;
+  background: #fffef8;
+}
+
+.home-content {
+  flex: 1;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  padding: 40px 48px;
+}
+
+.home-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 32px;
+}
+
+.home-header h1 {
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: -1px;
+  color: #174b3e;
+  margin: 0 0 8px;
+}
+
+.home-header p {
+  color: #526258;
+  font-size: 16px;
+  margin: 0;
+}
+
+/* Dashboard Financial Summary */
+
+.home-financial-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: #ffffff;
+  border: 1px solid #d9dfd1;
+  border-radius: 16px;
+  padding: 24px 0;
+  margin-bottom: 24px;
+}
+
+.financial-summary-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 20px;
+  text-align: center;
+}
+
+.financial-summary-item:not(:last-child) {
+  border-right: 1px solid #d9dfd1;
+}
+
+.financial-summary-item svg {
+  width: 30px;
+  height: 30px;
+  color: #648344;
+}
+
+.financial-summary-item h2 {
+  font-size: 15px;
+  font-weight: 600;
+  color: #526258;
+  margin: 0;
+}
+
+.financial-summary-item p {
+  font-size: 32px;
+  font-weight: 700;
+  color: #174b3e;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-avatar-link {
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.home-avatar-link:hover {
+  background: #dce8d8;
+}
+
+.home-header .notification-button {
+  transform: translateY(4px);
+}
+
+/* Dashboard AI Insights Layout */
+
+.home-insights-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.home-insight-card {
+  background: #ffffff;
+  border: 1px solid #d9dfd1;
+  border-radius: 16px;
+  padding: 24px;
+  min-height: 240px;
+}
+
+.home-insight-card h2 {
+  font-size: 20px;
+  font-weight: 600;
+  color: #174b3e;
+  margin: 0 0 20px;
+}

@@ -4,6 +4,7 @@ import './style.css';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import Profile from './pages/Profile';
+import Home from './pages/Home';
 
 function ProjectStarter() {
   const [status, setStatus] = useState('Not checked');
@@ -65,6 +66,9 @@ function App() {
 
     case '/profile':
       return <Profile />;
+
+    case '/home':
+      return <Home />;
 
     default:
 
