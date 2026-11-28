@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import './style.css';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
+import Profile from './pages/Profile';
 
 function ProjectStarter() {
   const [status, setStatus] = useState('Not checked');
@@ -61,6 +62,9 @@ function App() {
 
     case '/health-check':
       return <ProjectStarter />;
+
+    case '/profile':
+      return <Profile />;
 
     default:
 
