@@ -1,17 +1,31 @@
 import React, { useState } from 'react';
 import splitIllustration from '../assets/split-illustration.png';
+import { login } from '../services/auth';
 
 function Login(){
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [message, setMessage] = useState('');
+    const [loading, setLoading] = useState(false);
 
-    function handleSubmit(event) {
-    event.preventDefault();
-    setMessage("imma get to this later lol!");
-    console.log("Login form submitted.");
-}   
+    async function handleSubmit(event) {
+        event.preventDefault();
+
+        if (loading) return;
+
+        setMessage('');
+        setLoading(true);
+
+        try {
+            await login(email, password);
+            setMessage('Login successful!');
+        } catch (error) {
+            setMessage(error.message);
+        } finally {
+            setLoading(false);
+        }
+    }
 
     return (
         <div className="login-page">
@@ -141,13 +155,11 @@ function Login(){
                     </button>
                     </div>
                 </div>
-
-                <a href="/forgot-password" className="forgot-password">
-                    Forgot Password?
-                </a>
-
-                <button type="submit" className="login-button">
-                    Login
+                
+                <button type="submit" 
+                    className="login-button"
+                    disabled={loading}>
+                    {loading ? 'Logging in...' : 'Login'}
                 </button>
                 </form>
 
@@ -159,7 +171,11 @@ function Login(){
                 </a>
                 </p>
 
-                {message && <p className="login-message">{message}</p>}
+                {message && (
+                    <p className="login-message" role="status">
+                        {message}
+                    </p>
+                )}
             </div>
             </div>
 

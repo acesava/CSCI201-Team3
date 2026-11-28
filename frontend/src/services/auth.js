@@ -1,0 +1,65 @@
+import { apiRequest } from './api';
+
+export async function login(email, password) {
+    const data = await apiRequest('/auth/login', 'POST', {
+        email,
+        password
+    });
+
+    localStorage.setItem('token', data.token);
+    return data;
+}
+
+export async function register(displayName, email, password) {
+    const data = await apiRequest('/auth/register', 'POST', {
+        displayName,
+        email,
+        password
+    });
+
+    localStorage.setItem('token', data.token);
+    return data;
+}
+
+export function getToken() {
+    return localStorage.getItem('token');
+}
+
+export function clearSession() {
+    localStorage.removeItem('token');
+}
+
+export async function getCurrentUser() {
+    const token = getToken();
+
+    if (!token) {
+        return null;
+    }
+
+    try {
+        return await apiRequest('/me', 'GET', null, token);
+    } catch (error) {
+        if (error.status === 401) {
+            clearSession();
+            return null;
+        }
+
+        throw error;
+    }
+}
+
+export async function logout() {
+    const token = getToken();
+
+    if (token) {
+        try {
+            await apiRequest('/auth/logout', 'POST', null, token);
+        } catch (error) {
+            if (error.status !== 401) {
+                throw error;
+            }
+        }
+    }
+
+    clearSession();
+}
