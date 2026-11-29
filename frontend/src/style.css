@@ -872,3 +872,467 @@
   color: #174b3e;
   margin: 0 0 20px;
 }
+
+/* Add Expense Page */
+
+.expense-page {
+  display: flex;
+  min-height: 100vh;
+  background: #fffef8;
+}
+
+.expense-content {
+  flex: 1;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  padding: 40px 48px;
+}
+
+.expense-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 32px;
+}
+
+.expense-header h1 {
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: -1px;
+  color: #174b3e;
+  margin: 0 0 8px;
+}
+
+.expense-header p {
+  font-size: 16px;
+  color: #526258;
+  margin: 0;
+}
+
+.expense-header .notification-button {
+  transform: translateY(3px);
+}
+
+/* Expense Entry Options */
+
+.expense-entry-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.expense-entry-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 20px 16px;
+  background: #ffffff;
+  border: 1px solid #d9dfd1;
+  border-radius: 12px;
+  color: #173d34;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.expense-entry-button svg {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  color: #174b3e;
+}
+
+.expense-entry-button:hover {
+  background: #f2f6ef;
+}
+
+.expense-entry-button.active {
+  background: #e8f0e5;
+  border-color: #174b3e;
+  color: #174b3e;
+}
+
+/* Expense Details and Receipt Preview */
+
+.expense-details-card {
+  display: grid;
+  grid-template-columns: minmax(0, 35fr) minmax(0, 65fr);
+  align-items: start;
+  gap: 32px;
+  background: #ffffff;
+  border: 1px solid #d9dfd1;
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+
+.receipt-preview-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 320px;
+  min-width: 0;
+  padding: 20px;
+  background: #f7f8f5;
+  border: 1px dashed #bac8bf;
+  border-radius: 12px;
+  text-align: center;
+}
+
+.receipt-empty-state svg {
+  width: 72px;
+  height: 72px;
+  color: #718478;
+  margin-bottom: 12px;
+}
+
+.receipt-empty-state h3 {
+  font-size: 18px;
+  color: #173d34;
+  margin: 0 0 8px;
+}
+
+.receipt-empty-state p {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #526258;
+  margin: 0;
+}
+
+.receipt-preview-image {
+  width: 100%;
+  max-height: 320px;
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+.receipt-file-name {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  color: #526258;
+  margin: 12px 0;
+}
+
+.remove-receipt-button {
+  background: transparent;
+  border: none;
+  color: #b84242;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.expense-form-fields {
+  min-width: 0;
+}
+
+/* Expense Form Fields */
+
+.expense-form-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.expense-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.expense-field label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #173d34;
+}
+
+.required-mark {
+  color: #b84242;
+}
+
+.expense-field input,
+.expense-field select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid #d9dfd1;
+  border-radius: 8px;
+  background: #fffef8;
+  color: #173d34;
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.expense-field input:focus,
+.expense-field select:focus {
+  outline: none;
+  border-color: #648344;
+  box-shadow: 0 0 0 2px #e8f0e5;
+}
+
+.expense-field-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.expense-amount-input {
+  position: relative;
+}
+
+.expense-amount-input span {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #526258;
+  pointer-events: none;
+}
+
+.expense-amount-input input {
+  padding-left: 30px;
+}
+
+.expense-field select {
+  cursor: pointer;
+}
+
+/* Participant Selection */
+
+.participant-select {
+  position: relative;
+}
+
+.participant-select-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 12px 14px;
+  background: #fffef8;
+  border: 1px solid #d9dfd1;
+  border-radius: 8px;
+  color: #173d34;
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.participant-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  background: #ffffff;
+  border: 1px solid #d9dfd1;
+  border-radius: 8px;
+  padding: 8px;
+  max-height: 220px;
+  overflow-y: auto;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  z-index: 10;
+}
+
+.participant-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.participant-option:hover {
+  background: #e8f0e5;
+}
+
+.participant-option input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #174b3e;
+  cursor: pointer;
+}
+
+.selected-participants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.participant-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: #e8f0e5;
+  color: #174b3e;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.participant-chip button {
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: #174b3e;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+/* Add New Participant */
+
+.add-participant-button {
+  align-self: flex-start;
+  background: transparent;
+  border: none;
+  padding: 4px 0;
+  color: #648344;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.add-participant-button:hover {
+  text-decoration: underline;
+}
+
+.participant-dialog-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 24px 0;
+}
+
+.confirm-add-participant {
+  background: #174b3e;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.confirm-add-participant:hover {
+  background: #123c32;
+}
+
+.participant-error {
+  color: #b84242;
+  font-size: 13px;
+}
+
+.participant-helper-text {
+  font-size: 12px;
+  color: #526258;
+  line-height: 1.5;
+}
+
+/* Expense Form Actions */
+
+.expense-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.cancel-expense-button,
+.save-expense-button {
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.cancel-expense-button {
+  background: transparent;
+  border: 1px solid #d9dfd1;
+  color: #174b3e;
+}
+
+.cancel-expense-button:hover {
+  background: #e8f0e5;
+}
+
+.save-expense-button {
+  background: #174b3e;
+  border: 1px solid #174b3e;
+  color: #ffffff;
+}
+
+.save-expense-button:hover {
+  background: #123c32;
+}
+
+.expense-error {
+  color: #b84242;
+  font-size: 14px;
+  margin: 0;
+}
+
+.expense-success {
+  color: #648344;
+  font-size: 14px;
+  margin: 0;
+}
+
+/* Receipt OCR Status */
+
+.scan-loading,
+.scan-error,
+.scan-success {
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 12px 0 0;
+  text-align: center;
+}
+
+.scan-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #526258;
+}
+
+.scan-error {
+  color: #b84242;
+}
+
+.scan-success {
+  color: #648344;
+}
+
+.scan-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid #d9dfd1;
+  border-top-color: #174b3e;
+  border-radius: 50%;
+  animation: scan-spin 0.8s linear infinite;
+}
+
+@keyframes scan-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.save-expense-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
