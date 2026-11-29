@@ -302,6 +302,91 @@ class ApiFlowTest {
         assertEquals("20.00", failed.get("stats").get("total").asText(), "Statistics still show when the AI fails");
     }
 
+    private String summaryExpense(String token, String date, String self, String other) {
+        Reply reply = call("POST", "/expenses", token, """
+                {"description":"Private merchant","category":"Dining","date":"%s","totalCents":3000,
+                 "participants":["%s","%s"]}
+                """.formatted(date, self, other));
+        assertEquals(201, reply.status());
+        return reply.json().get("id").asText();
+    }
+
+    @Test void monthlySummaryIsPrivateAndUsesIndividualSharesAcrossCalendarMonths() {
+        assertEquals(401, call("GET", "/summaries/monthly", null, null).status());
+        assertEquals(401, call("GET", "/summaries/monthly", "invalid", null).status());
+        String alex = register("alex@usc.edu");
+        String sam = register("sam@usc.edu");
+        String me = selfId(alex);
+        String friend = participant(alex, "Private friend", "+12135550100");
+        summaryExpense(alex, "2026-10-31", me, friend);
+        summaryExpense(alex, "2026-11-01", me, friend);
+        summaryExpense(alex, "2026-11-30", me, friend);
+        summaryExpense(alex, "2026-12-01", me, friend);
+        JsonNode summary = call("GET", "/summaries/monthly", alex, null).json();
+        assertEquals("2026-11", summary.get("month").asText());
+        assertEquals("30.00", summary.at("/stats/total").asText());
+        assertEquals("15.00", summary.at("/stats/previousTotal").asText());
+        assertEquals("100.0", summary.at("/stats/changePercent").asText());
+        assertFalse(prompts.getFirst().contains("Private"));
+        assertFalse(prompts.getFirst().contains("2135550100"));
+        JsonNode other = call("GET", "/summaries/monthly?userId="
+                + call("GET", "/me", alex, null).json().get("id").asText(), sam, null).json();
+        assertFalse(other.get("available").asBoolean());
+        assertFalse(other.has("stats"));
+        assertFalse(other.has("summary"));
+        assertEquals(1, prompts.size());
+        assertEquals(400, call("GET", "/summaries/monthly?month=bad", alex, null).status());
+    }
+
+    @Test void summaryRefreshesAfterAddingEditingMovingAndDeletingExpenses() {
+        String token = register("alex@usc.edu");
+        String me = selfId(token);
+        String friend = participant(token, "Friend", null);
+        String id = summaryExpense(token, "2026-11-10", me, friend);
+        call("GET", "/summaries/monthly", token, null);
+        call("GET", "/summaries/monthly", token, null);
+        assertEquals(1, prompts.size());
+
+        String added = summaryExpense(token, "2026-11-11", me, friend);
+        assertEquals("30.00", call("GET", "/summaries/monthly", token, null).json().at("/stats/total").asText());
+        assertEquals(2, prompts.size());
+        assertEquals(200, call("PUT", "/expenses/" + id, token, """
+                {"description":"Updated","category":"Groceries","date":"2026-11-10","totalCents":1000,
+                 "participants":["%s","%s"]}
+                """.formatted(me, friend)).status());
+        assertEquals("20.00", call("GET", "/summaries/monthly", token, null).json().at("/stats/total").asText());
+        assertEquals(3, prompts.size());
+
+        assertEquals(200, call("PUT", "/expenses/" + added, token, """
+                {"description":"Moved","date":"2026-10-31","totalCents":3000,"participants":["%s","%s"]}
+                """.formatted(me, friend)).status());
+        JsonNode moved = call("GET", "/summaries/monthly", token, null).json();
+        assertEquals("5.00", moved.at("/stats/total").asText());
+        assertEquals("15.00", moved.at("/stats/previousTotal").asText());
+        assertEquals(4, prompts.size());
+        call("DELETE", "/expenses/" + added, token, null);
+        assertFalse(call("GET", "/summaries/monthly", token, null).json().get("comparisonAvailable").asBoolean());
+        assertEquals(5, prompts.size());
+        call("DELETE", "/expenses/" + id, token, null);
+        JsonNode empty = call("GET", "/summaries/monthly", token, null).json();
+        assertFalse(empty.get("available").asBoolean());
+        assertFalse(empty.has("summary"), "Never return a cached summary after the last expense is deleted");
+        assertEquals(5, prompts.size(), "Empty months must not call Gemini");
+    }
+
+    @Test void summaryCachesAreIsolatedByUser() {
+        String alex = register("alex@usc.edu");
+        String sam = register("sam@usc.edu");
+        summaryExpense(alex, "2026-11-10", selfId(alex), participant(alex, "A", null));
+        summaryExpense(sam, "2026-11-10", selfId(sam), participant(sam, "B", null));
+        summaryReply.set("Alex's generated summary.");
+        assertEquals("Alex's generated summary.", call("GET", "/summaries/monthly", alex, null).json().get("summary").asText());
+        summaryReply.set("Sam's generated summary.");
+        assertEquals("Sam's generated summary.", call("GET", "/summaries/monthly", sam, null).json().get("summary").asText());
+        assertEquals("Alex's generated summary.", call("GET", "/summaries/monthly", alex, null).json().get("summary").asText());
+        assertEquals(2, prompts.size());
+    }
+
     @Test void receiptScanReturnsADraftAndEnforcesTheDailyLimit() throws IOException {
         String token = register("alex@usc.edu");
         BufferedImage image = new BufferedImage(40, 80, BufferedImage.TYPE_INT_RGB);

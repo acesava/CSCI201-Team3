@@ -24,31 +24,30 @@ record SpendingStats(YearMonth month, BigDecimal total, int expenseCount, List<C
     }
 
     static SpendingStats compute(YearMonth month, List<ShareRow> current, List<ShareRow> previous) {
-        Map<String, Long> byCategory = totalsByCategory(current);
-        Map<String, Long> previousByCategory = totalsByCategory(previous);
-        long totalCents = byCategory.values().stream().mapToLong(Long::longValue).sum();
-        long previousCents = previousByCategory.values().stream().mapToLong(Long::longValue).sum();
-        BigDecimal total = Money.dollars(totalCents);
+        Map<String, BigDecimal> byCategory = totalsByCategory(current);
+        Map<String, BigDecimal> previousByCategory = totalsByCategory(previous);
+        BigDecimal total = byCategory.values().stream().reduce(new BigDecimal("0.00"), BigDecimal::add);
+        BigDecimal beforeTotal = previousByCategory.values().stream().reduce(new BigDecimal("0.00"), BigDecimal::add);
         List<Category> categories = new ArrayList<>();
-        for (Map.Entry<String, Long> entry : byCategory.entrySet()) {
-            BigDecimal percent = totalCents == 0 ? BigDecimal.ZERO
-                    : BigDecimal.valueOf(entry.getValue() * 100).divide(BigDecimal.valueOf(totalCents), 1, RoundingMode.HALF_UP);
-            Long before = previousByCategory.get(entry.getKey());
-            categories.add(new Category(entry.getKey(), Money.dollars(entry.getValue()), percent,
-                    previous.isEmpty() ? null : Money.dollars(before == null ? 0 : before)));
+        for (Map.Entry<String, BigDecimal> entry : byCategory.entrySet()) {
+            BigDecimal percent = total.signum() == 0 ? new BigDecimal("0.0")
+                    : entry.getValue().multiply(BigDecimal.valueOf(100)).divide(total, 1, RoundingMode.HALF_UP);
+            BigDecimal before = previousByCategory.getOrDefault(entry.getKey(), new BigDecimal("0.00"));
+            categories.add(new Category(entry.getKey(), entry.getValue(), percent,
+                    previous.isEmpty() ? null : before));
         }
         categories.sort((a, b) -> b.total().compareTo(a.total()));
         // Comparisons are omitted entirely when there is no previous-month data.
-        BigDecimal previousTotal = previous.isEmpty() ? null : Money.dollars(previousCents);
+        BigDecimal previousTotal = previous.isEmpty() ? null : beforeTotal;
         BigDecimal change = previousTotal == null ? null : total.subtract(previousTotal);
-        BigDecimal changePercent = previousTotal == null || previousCents <= 0 ? null
+        BigDecimal changePercent = previousTotal == null || previousTotal.signum() <= 0 ? null
                 : change.multiply(BigDecimal.valueOf(100)).divide(previousTotal, 1, RoundingMode.HALF_UP);
         return new SpendingStats(month, total, current.size(), categories, previousTotal, change, changePercent);
     }
 
-    private static Map<String, Long> totalsByCategory(List<ShareRow> rows) {
-        Map<String, Long> totals = new TreeMap<>();
-        for (ShareRow row : rows) totals.merge(row.category(), row.amountCents(), Long::sum);
+    private static Map<String, BigDecimal> totalsByCategory(List<ShareRow> rows) {
+        Map<String, BigDecimal> totals = new TreeMap<>();
+        for (ShareRow row : rows) totals.merge(row.category(), Money.dollars(row.amountCents()), BigDecimal::add);
         return totals;
     }
 

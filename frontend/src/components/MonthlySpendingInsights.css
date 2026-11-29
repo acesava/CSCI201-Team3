@@ -1,0 +1,70 @@
+.monthly-insights {
+  min-width: 0;
+}
+
+.monthly-insights-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.monthly-insights .monthly-insights-heading h2 {
+  margin: 0;
+}
+
+.monthly-insights-heading button {
+  padding: 6px 10px;
+  background: #e8f0e5;
+  color: #174b3e;
+  font-size: 12px;
+}
+
+.monthly-insights p {
+  margin: 10px 0;
+  color: #526258;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.monthly-insights .monthly-insights-period {
+  font-size: 12px;
+}
+
+.monthly-insights .monthly-insights-total {
+  font-size: 30px;
+  font-weight: 700;
+  color: #174b3e;
+  font-variant-numeric: tabular-nums;
+}
+
+.monthly-insights h3 {
+  font-size: 14px;
+  margin: 16px 0 8px;
+}
+
+.monthly-insights-categories {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 13px;
+}
+
+.monthly-insights-categories li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid #e8eddf;
+}
+
+.monthly-insights .monthly-insights-summary {
+  margin-top: 16px;
+}
+
+.monthly-insights a {
+  color: #174b3e;
+}

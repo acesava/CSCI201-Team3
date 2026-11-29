@@ -105,7 +105,9 @@ final class MonthlySummaryService {
                 Do not invent numbers, merchants, or advice that the statistics do not support. Amounts are US dollars.
                 Statistics (JSON): %s
                 """.formatted(stats.month(), stats.hasComparison()
-                        ? "Compare with the previous month using the change values given."
+                        ? (stats.previousTotal().signum() == 0
+                            ? "The previous month total is zero. Mention the dollar change, but do not give a percentage change."
+                            : "Compare with the previous month using the change values given.")
                         : "There is no previous-month data, so do not make any month-to-month comparison.", json);
     }
 

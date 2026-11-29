@@ -1,5 +1,6 @@
 import React from 'react';
 import Sidebar from '../components/Sidebar';
+import MonthlySpendingInsights from '../components/MonthlySpendingInsights';
 
 function Home() {
     const totalYouOwe = 120;
@@ -123,13 +124,8 @@ function Home() {
                     <p>{formatCurrency(totalExpenses)}</p>
                 </div>
                 </section>
-                {/* AI components — to be implemented later */}
                 <div className="home-insights-grid">
-                    <section className="home-insight-card">
-                        <h2>AI Expense Summary & Insights</h2>
-
-                        {/* AI Summary component goes here */}
-                    </section>
+                    <MonthlySpendingInsights />
 
                     <section className="home-insight-card">
                         <h2>Spending Forecast</h2>
