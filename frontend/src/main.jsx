@@ -6,6 +6,7 @@ import Signup from './pages/Signup';
 import Profile from './pages/Profile';
 import Home from './pages/Home';
 import AddExpense from './pages/AddExpense';
+import SplitExpense from './pages/SplitExpense';
 
 function ProjectStarter() {
   const [status, setStatus] = useState('Not checked');
@@ -73,6 +74,9 @@ function App() {
 
     case '/add-expense':
       return <AddExpense />;
+
+    case '/split-expense':
+      return <SplitExpense />;
 
     default:
 

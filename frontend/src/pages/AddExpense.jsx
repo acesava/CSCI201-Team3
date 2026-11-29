@@ -2,6 +2,15 @@ import React, { useState, useRef, useEffect } from 'react'; import Sidebar from 
 import { scanReceipt } from '../services/receipts';
 
 function AddExpense() {
+    const [savedDraft] = useState(() => {
+        try {
+            return JSON.parse(
+                sessionStorage.getItem('expenseDraft')
+            );
+        } catch {
+            return null;
+        }
+    });
     const [entryMode, setEntryMode] = useState('scan');
     const [receiptFile, setReceiptFile] = useState(null);
 
@@ -9,25 +18,37 @@ function AddExpense() {
     const uploadInputRef = useRef(null);
     const [receiptPreview, setReceiptPreview] = useState(null);
 
-    const [expenseName, setExpenseName] = useState('');
-    const [amount, setAmount] = useState('');
-    const [date, setDate] = useState(
-        new Date().toLocaleDateString('en-CA')
+    const [expenseName, setExpenseName] =
+        useState(savedDraft?.name ?? '');
+
+    const [amount, setAmount] = useState(
+        savedDraft
+            ? (savedDraft.amountCents / 100).toFixed(2)
+            : ''
     );
-    const [category, setCategory] = useState('');
+
+    const [date, setDate] = useState(
+        savedDraft?.date ?? new Date().toLocaleDateString('en-CA')
+    );
+
+    const [category, setCategory] =
+        useState(savedDraft?.category ?? '');
     const [participantEmail, setParticipantEmail] = useState('');
 
     const [expenseError, setExpenseError] = useState('');
     const [expenseSuccess, setExpenseSuccess] = useState('');
 
-    const [participants, setParticipants] = useState([
-        { id: 1, name: 'You' },
-        { id: 2, name: 'Alex Johnson' },
-        { id: 3, name: 'Sarah Lee' },
-        { id: 4, name: 'Michael Chen' }
-    ]);
+    const [participants, setParticipants] = useState(
+        savedDraft?.participants ?? [
+            { id: 1, name: 'You' },
+            { id: 2, name: 'Alex Johnson' },
+            { id: 3, name: 'Sarah Lee' },
+            { id: 4, name: 'Michael Chen' }
+        ]
+    );
 
-    const [selectedParticipants, setSelectedParticipants] = useState([1]);
+    const [selectedParticipants, setSelectedParticipants] =
+        useState(savedDraft?.participantIds ?? [1]);
     const [showParticipants, setShowParticipants] = useState(false);
 
     const [showAddParticipant, setShowAddParticipant] = useState(false);
@@ -214,14 +235,17 @@ function AddExpense() {
             amountCents: Math.round(Number(amount) * 100),
             date: date,
             category: category,
-            participantIds: selectedParticipants
+            participantIds: selectedParticipants,
+            participants: participants,
+            payerId: 1
         };
 
-        console.log('Expense data:', expenseData);
-
-        setExpenseSuccess(
-            'Expense validated successfully. Backend integration pending.'
+        sessionStorage.setItem(
+            'expenseDraft',
+            JSON.stringify(expenseData)
         );
+
+        window.location.href = '/split-expense';
     }
 
     function handleCancelExpense() {
@@ -236,6 +260,7 @@ function AddExpense() {
         setShowParticipants(false);
         setExpenseError('');
         setExpenseSuccess('');
+        sessionStorage.removeItem('expenseDraft');
     }
 
     return (
@@ -609,7 +634,7 @@ function AddExpense() {
                                 className="save-expense-button"
                                 disabled={scanning}
                             >
-                                Add Expense
+                                Continue to Split
                             </button>
                         </div>
 
