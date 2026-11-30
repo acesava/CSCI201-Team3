@@ -115,7 +115,7 @@ If the previous month has no shares, comparison fields are omitted; if its total
 Every request recomputes the statistics fingerprint for both months before reusing `monthly_summaries`.
 Adding, editing, moving, or deleting an expense therefore refreshes the summary on the next request when the statistics change.
 An empty current month never returns an older cached summary.
-The card rechecks on mount, window focus, or **Refresh**; the expense-entry/history screens are not implemented yet.
+The card rechecks on mount, window focus, or **Refresh**, including when returning from an expense screen.
 If Gemini is unavailable or times out, `available` is false but calculated `stats` remain available.
 No database migration or new dependency is required beyond the existing initial schema and backend configuration below.
 
