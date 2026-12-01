@@ -7,6 +7,8 @@ import Profile from './pages/Profile';
 import Home from './pages/Home';
 import AddExpense from './pages/AddExpense';
 import SplitExpense from './pages/SplitExpense';
+import ExpenseDetails from './pages/ExpenseDetails';
+import History from './pages/History';
 
 function ProjectStarter() {
   const [status, setStatus] = useState('Not checked');
@@ -77,6 +79,12 @@ function App() {
 
     case '/split-expense':
       return <SplitExpense />;
+    
+    case '/expense-details':
+      return <ExpenseDetails />;
+    
+    case '/history':
+      return<History />
 
     default:
 
