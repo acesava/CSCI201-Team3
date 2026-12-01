@@ -1,10 +1,14 @@
 import React from 'react';
 
 function Sidebar() {
+    const pathname = window.location.pathname;
+
     const currentPath =
-        window.location.pathname === '/split-expense'
+        pathname === '/split-expense'
             ? '/add-expense'
-            : window.location.pathname;
+            : pathname === '/expense-details'
+                ? '/history'
+                : pathname;
 
     const navigation = [
         { name: 'Home', path: '/home', icon: 'home' },

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import Sidebar from '../components/Sidebar';
+import { createExpense } from '../services/mockExpenses';
 
 export default function SplitExpense() {
     const [expenseDraft] = useState(() => {
@@ -108,39 +109,65 @@ export default function SplitExpense() {
         }));
     }
     function handleBack() {
-  const updatedDraft = {
-    ...expenseDraft,
-    participantIds: selectedParticipants
-  };
+        const updatedDraft = {
+            ...expenseDraft,
+            participantIds: selectedParticipants
+        };
 
-  sessionStorage.setItem(
-    'expenseDraft',
-    JSON.stringify(updatedDraft)
-  );
+        sessionStorage.setItem(
+            'expenseDraft',
+            JSON.stringify(updatedDraft)
+        );
 
-  window.location.href = '/add-expense';
-}
-function handleSaveExpense() {
-  if (!isSplitValid) {
-    return;
-  }
+        window.location.href = '/add-expense';
+    }
 
-  const expenseData = {
-    ...expenseDraft,
-    participantIds: selectedParticipants,
-    splitMethod: splitMethod,
-    shares: selectedParticipants.map(id => ({
-      participantId: id,
-      amountCents: activeShares[id]
-    }))
-  };
+    function handleSaveExpense() {
+        if (!isSplitValid) {
+            return;
+        }
 
-  console.log('Final expense data:', expenseData);
+        const newExpense = {
+            name: expenseDraft.name,
+            category: expenseDraft.category || 'Other',
+            amountCents: totalCents,
+            date: expenseDraft.date,
+            paidBy: 'You',
+            description: '',
+            splitMethod: splitMethod,
 
-  setSaveMessage(
-    'Expense validated successfully. Backend integration pending.'
-  );
-}
+            participants: selectedParticipants.map(id => {
+                const participant = participants.find(
+                    person => person.id === id
+                );
+
+                const isYou = id === expenseDraft.payerId;
+
+                return {
+                    id: id,
+                    name: participant.name,
+                    initials: getInitials(participant.name),
+                    amountCents: activeShares[id],
+                    isPaid: isYou || activeShares[id] === 0,
+                    isYou: isYou
+                };
+            }),
+
+            receiptUrl: null
+        };
+
+        try {
+            createExpense(newExpense);
+
+            sessionStorage.removeItem('expenseDraft');
+
+            window.location.href = '/history';
+        } catch (error) {
+            setSaveMessage(
+                'Unable to save expense. Please try again.'
+            );
+        }
+    }
 
     return (
         <div className="split-page">
@@ -352,29 +379,29 @@ function handleSaveExpense() {
                     </section>
                 </div>
                 <div className="split-page-actions">
-  <button
-    type="button"
-    className="split-back-button"
-    onClick={handleBack}
-  >
-    Back
-  </button>
+                    <button
+                        type="button"
+                        className="split-back-button"
+                        onClick={handleBack}
+                    >
+                        Back
+                    </button>
 
-  <button
-    type="button"
-    className="split-save-button"
-    onClick={handleSaveExpense}
-    disabled={!isSplitValid}
-  >
-    Save Expense
-  </button>
-</div>
+                    <button
+                        type="button"
+                        className="split-save-button"
+                        onClick={handleSaveExpense}
+                        disabled={!isSplitValid}
+                    >
+                        Save Expense
+                    </button>
+                </div>
 
-{saveMessage && (
-  <p className="split-save-message" role="status">
-    {saveMessage}
-  </p>
-)}
+                {saveMessage && (
+                    <p className="split-save-message" role="status">
+                        {saveMessage}
+                    </p>
+                )}
             </main>
         </div>
     );
