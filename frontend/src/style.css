@@ -1000,6 +1000,9 @@ d .profile-logout-button {
   gap: 8px;
   padding: 12px 20px;
   text-align: center;
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
 }
 
 .financial-summary-item:not(:last-child) {
@@ -2365,7 +2368,7 @@ d .profile-logout-button {
   color: #174b3e;
 }
 
-.settlement-complete > span {
+.settlement-complete>span {
   font-size: 24px;
 }
 
@@ -2834,4 +2837,405 @@ d .profile-logout-button {
 
 .expense-not-found a:hover {
   background: #123d32;
+}
+
+/* Balances Page */
+
+.balances-page {
+  display: flex;
+  min-height: 100vh;
+  background: #fffef8;
+}
+
+.balances-content {
+  flex: 1;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  padding: 40px 48px;
+}
+
+.balances-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 32px;
+}
+
+.balances-header h1 {
+  font-size: 36px;
+  color: #174b3e;
+  margin: 0 0 8px;
+}
+
+.balances-header p {
+  font-size: 16px;
+  color: #526258;
+  margin: 0;
+}
+
+/* Summary Cards */
+
+.balances-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.balance-summary-card {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 24px;
+  border-radius: 16px;
+}
+
+.balance-owe-card {
+  background: #fcf0e5;
+}
+
+.balance-owed-card {
+  background: #eaf3e6;
+}
+
+.balance-summary-card h2 {
+  font-size: 15px;
+  font-weight: 600;
+  color: #173d34;
+  margin: 0 0 8px;
+}
+
+.balance-summary-card strong {
+  font-size: 34px;
+  font-weight: 700;
+  color: #174b3e;
+}
+
+.balance-summary-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 76px;
+  height: 76px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.balance-summary-icon svg {
+  display: block;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+}
+
+.owe-icon {
+  background: #fce2ca;
+  color: #df8438;
+}
+
+.owed-icon {
+  background: #d8efd8;
+  color: #299c55;
+}
+
+/* Balance Sections */
+
+.balances-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.outstanding-balances-card,
+.recent-settlements-card {
+  padding: 24px;
+  background: white;
+  border: 1px solid #d9dfd1;
+  border-radius: 16px;
+  min-width: 0;
+}
+
+.outstanding-balances-card {
+  min-height: 220px;
+}
+
+.recent-settlements-card {
+  min-height: 160px;
+}
+
+.outstanding-balances-card h2,
+.recent-settlements-card h2 {
+  font-size: 20px;
+  color: #174b3e;
+  margin: 0 0 20px;
+}
+
+/* Balance Participant Rows */
+
+.balance-person-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.balance-person-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 0;
+  border-bottom: 1px solid #e8ece4;
+}
+
+.balance-person-row:last-child {
+  border-bottom: none;
+}
+
+.balance-person-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #e0efdc;
+  color: #174b3e;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.balance-person-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.balance-person-info h3 {
+  font-size: 16px;
+  font-weight: 600;
+  color: #173d34;
+  margin: 0 0 5px;
+  overflow-wrap: anywhere;
+}
+
+.balance-person-info p {
+  font-size: 13px;
+  color: #526258;
+  margin: 0;
+}
+
+.balance-person-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.balance-person-actions strong {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.balance-amount-owe {
+  color: #c94b40;
+}
+
+.balance-amount-owed {
+  color: #299c55;
+}
+
+.balance-settle-button {
+  padding: 7px 12px;
+  background: transparent;
+  border: 1px solid #174b3e;
+  border-radius: 6px;
+  color: #174b3e;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.balance-settle-button:hover:not(:disabled) {
+  background: #e8f0e5;
+}
+
+.balance-settle-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+/* Empty Balance States */
+
+.balance-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px 12px;
+}
+
+.balance-empty-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #e8f0e5;
+  color: #648344;
+  font-size: 24px;
+  margin-bottom: 12px;
+}
+
+.balance-empty-state h3 {
+  font-size: 16px;
+  color: #174b3e;
+  margin: 0 0 6px;
+}
+
+.balance-empty-state p {
+  font-size: 14px;
+  color: #526258;
+  margin: 0;
+}
+
+/* Settlement Dialog */
+
+.settlement-dialog h2 {
+  color: #174b3e;
+  font-size: 24px;
+  margin: 0 0 12px;
+}
+
+.settlement-dialog p {
+  color: #526258;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.settlement-amount-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 24px;
+  margin: 20px 0;
+  background: #e8f0e5;
+  border-radius: 12px;
+}
+
+.settlement-amount-box span {
+  font-size: 13px;
+  color: #526258;
+}
+
+.settlement-amount-box strong {
+  font-size: 36px;
+  color: #174b3e;
+}
+
+.settlement-disclaimer {
+  font-size: 12px !important;
+}
+
+.settlement-cancel-button,
+.settlement-confirm-button {
+  padding: 10px 16px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settlement-cancel-button {
+  background: transparent;
+  border: 1px solid #d9dfd1;
+  color: #526258;
+}
+
+.settlement-confirm-button {
+  background: #174b3e;
+  border: 1px solid #174b3e;
+  color: white;
+}
+
+.settlement-confirm-button:hover {
+  background: #10392e;
+}
+
+.settlement-dialog .settlement-error {
+  color: #c94b40;
+}
+
+/* Recent Settlements */
+
+.settlement-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.settlement-history-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 0;
+  border-bottom: 1px solid #e8ece4;
+}
+
+.settlement-history-row:last-child {
+  border-bottom: none;
+}
+
+.settlement-history-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.settlement-history-info h3 {
+  font-size: 16px;
+  font-weight: 600;
+  color: #173d34;
+  margin: 0 0 6px;
+}
+
+.settlement-history-info p {
+  font-size: 13px;
+  color: #526258;
+  margin: 0;
+}
+
+.settlement-history-row strong {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.settlement-received {
+  color: #299c55;
+}
+
+.settlement-sent {
+  color: #c94b40;
+}
+
+.expense-field-helper {
+  font-size: 13px;
+  color: #526258;
+  margin: 6px 0 0;
+  line-height: 1.5;
+}
+
+.payer-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 3px 8px;
+  background: #e8f0e5;
+  color: #174b3e;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
 }

@@ -27,11 +27,17 @@ export default function ExpenseDetails() {
     const [showReceiptDialog, setShowReceiptDialog] =
         useState(false);
 
-    const pendingParticipants = (
-        expense?.participants ?? []
-    ).filter(
-        participant => !participant.isPaid && !participant.isYou
-    );
+    const payerId = expense?.payerId ?? 1;
+    const isCurrentUserPayer = payerId === 1;
+
+    const pendingParticipants = (expense?.participants ?? [])
+        .filter(participant =>
+            !participant.isPaid &&
+            participant.amountCents > 0 &&
+            (isCurrentUserPayer
+                ? !participant.isYou
+                : participant.isYou)
+        );
 
     const outstandingCents = pendingParticipants.reduce(
         (total, participant) => total + participant.amountCents,
@@ -52,8 +58,15 @@ export default function ExpenseDetails() {
             ...expense,
             participants: expense.participants.map(participant =>
                 participant.id === participantId &&
-                    !participant.isYou
-                    ? { ...participant, isPaid: true }
+                    !participant.isPaid &&
+                    (isCurrentUserPayer
+                        ? !participant.isYou
+                        : participant.isYou)
+                    ? {
+                        ...participant,
+                        isPaid: true,
+                        paidAt: new Date().toISOString()
+                    }
                     : participant
             )
         };
@@ -408,7 +421,11 @@ export default function ExpenseDetails() {
 
                             <div>
                                 <strong>All Settled!</strong>
-                                <p>Everyone has paid their share.</p>
+                                <p>
+                                    {isCurrentUserPayer
+                                        ? 'Everyone has paid their share.'
+                                        : 'You have no outstanding balance for this expense.'}
+                                </p>
                             </div>
                         </div>
                     ) : (
@@ -425,7 +442,9 @@ export default function ExpenseDetails() {
 
                                         <div className="settlement-person-info">
                                             <strong>
-                                                {participant.name} owes you
+                                                {isCurrentUserPayer
+                                                    ? `${participant.name} owes you`
+                                                    : `You owe ${expense.paidBy}`}
                                             </strong>
 
                                             <span>Payment pending</span>
@@ -443,7 +462,7 @@ export default function ExpenseDetails() {
                                             handleMarkAsPaid(participant.id)
                                         }
                                     >
-                                        Mark as Paid
+                                        {isCurrentUserPayer ? 'Mark as Paid' : 'Settle Up'}
                                     </button>
                                 </div>
                             ))}
