@@ -9,6 +9,7 @@ import AddExpense from './pages/AddExpense';
 import SplitExpense from './pages/SplitExpense';
 import ExpenseDetails from './pages/ExpenseDetails';
 import History from './pages/History';
+import Balances from './pages/Balances';
 
 function ProjectStarter() {
   const [status, setStatus] = useState('Not checked');
@@ -85,6 +86,9 @@ function App() {
     
     case '/history':
       return<History />
+    
+    case '/balances':
+      return <Balances />
 
     default:
 

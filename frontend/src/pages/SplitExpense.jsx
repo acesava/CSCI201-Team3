@@ -24,10 +24,23 @@ export default function SplitExpense() {
     const totalCents = expenseDraft?.amountCents ?? 0;
     const participantCount = selectedParticipants.length;
 
+    const payerId = expenseDraft?.payerId ?? 1;
+
+    const payer = participants.find(
+        participant => participant.id === payerId
+    );
+
+    const payerName = payerId === 1
+        ? 'You'
+        : payer?.name ?? 'Unknown';
     const baseShare = participantCount > 0
         ? Math.floor(totalCents / participantCount)
         : 0;
 
+    const expenseParticipants = participants.filter(
+        participant =>
+            expenseDraft?.participantIds.includes(participant.id)
+    );
     const remainder = participantCount > 0
         ? totalCents % participantCount
         : 0;
@@ -81,6 +94,10 @@ export default function SplitExpense() {
         );
     }
     function toggleParticipant(id) {
+        if (id === payerId) {
+            return;
+        }
+
         setSelectedParticipants(previous =>
             previous.includes(id)
                 ? previous.filter(participantId => participantId !== id)
@@ -123,7 +140,8 @@ export default function SplitExpense() {
     }
 
     function handleSaveExpense() {
-        if (!isSplitValid) {
+        if (!isSplitValid || !payer ||
+            !selectedParticipants.includes(payerId)) {
             return;
         }
 
@@ -132,7 +150,8 @@ export default function SplitExpense() {
             category: expenseDraft.category || 'Other',
             amountCents: totalCents,
             date: expenseDraft.date,
-            paidBy: 'You',
+            paidBy: payerName,
+            payerId: payerId,
             description: '',
             splitMethod: splitMethod,
 
@@ -141,15 +160,13 @@ export default function SplitExpense() {
                     person => person.id === id
                 );
 
-                const isYou = id === expenseDraft.payerId;
-
                 return {
                     id: id,
                     name: participant.name,
                     initials: getInitials(participant.name),
                     amountCents: activeShares[id],
-                    isPaid: isYou || activeShares[id] === 0,
-                    isYou: isYou
+                    isPaid: id === payerId || activeShares[id] === 0,
+                    isYou: id === 1
                 };
             }),
 
@@ -233,7 +250,7 @@ export default function SplitExpense() {
 
                         <div className="split-summary-row">
                             <div className="split-summary-icon">👤</div>
-                            <span>Paid by You</span>
+                            <span>Paid by {payerName}</span>
                         </div>
 
                         <div className="split-summary-row split-summary-total">
@@ -297,7 +314,7 @@ export default function SplitExpense() {
                             </div>
 
                             <div className="split-participant-list">
-                                {participants.map((participant, index) => {
+                                {expenseParticipants.map((participant, index) => {
                                     const isSelected = selectedParticipants.includes(
                                         participant.id
                                     );
@@ -312,6 +329,7 @@ export default function SplitExpense() {
                                                 checked={isSelected}
                                                 onChange={() => toggleParticipant(participant.id)}
                                                 aria-label={`Include ${participant.name} in split`}
+                                                disabled={participant.id === payerId}
                                             />
 
                                             <div
@@ -322,6 +340,9 @@ export default function SplitExpense() {
 
                                             <span className="split-participant-name">
                                                 {participant.name}
+                                                {participant.id === payerId && (
+                                                    <span className="payer-badge">Payer</span>
+                                                )}
                                             </span>
 
                                             <input

@@ -41,9 +41,9 @@ function AddExpense() {
     const [participants, setParticipants] = useState(
         savedDraft?.participants ?? [
             { id: 1, name: 'You' },
-            { id: 2, name: 'Alex Johnson' },
-            { id: 3, name: 'Sarah Lee' },
-            { id: 4, name: 'Michael Chen' }
+            { id: 2, name: 'Jordan' },
+            { id: 3, name: 'Taylor' },
+            { id: 4, name: 'Morgan' }
         ]
     );
 
@@ -58,6 +58,10 @@ function AddExpense() {
     const [scanning, setScanning] = useState(false);
     const [scanError, setScanError] = useState('');
     const [scanSuccess, setScanSuccess] = useState('');
+
+    const [payerId, setPayerId] = useState(
+        savedDraft?.payerId ?? 1
+    );
 
     const scanRequestRef = useRef(0);
 
@@ -237,8 +241,13 @@ function AddExpense() {
             category: category,
             participantIds: selectedParticipants,
             participants: participants,
-            payerId: 1
+            payerId: payerId
         };
+
+        if (!selectedParticipants.includes(payerId)) {
+            setExpenseError('Please select a valid payer.');
+            return;
+        }
 
         sessionStorage.setItem(
             'expenseDraft',
@@ -261,7 +270,18 @@ function AddExpense() {
         setExpenseError('');
         setExpenseSuccess('');
         sessionStorage.removeItem('expenseDraft');
+        setPayerId(1);
     }
+
+    useEffect(() => {
+        if (!selectedParticipants.includes(payerId)) {
+            setPayerId(
+                selectedParticipants.includes(1)
+                    ? 1
+                    : selectedParticipants[0] ?? ''
+            );
+        }
+    }, [selectedParticipants, payerId]);
 
     return (
         <div className="expense-page">
@@ -553,19 +573,19 @@ function AddExpense() {
                                     <div className="participant-dropdown">
 
                                         {participants.map(participant => (
-                                            <label
-                                                key={participant.id}
-                                                className="participant-option"
-                                            >
-                                                <input
-                                                    type="checkbox"
-                                                    checked={selectedParticipants.includes(participant.id)}
-                                                    onChange={() => toggleParticipant(participant.id)}
-                                                />
+                                                <label
+                                                    key={participant.id}
+                                                    className="participant-option"
+                                                >
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={selectedParticipants.includes(participant.id)}
+                                                        onChange={() => toggleParticipant(participant.id)}
+                                                    />
 
-                                                <span>{participant.name}</span>
-                                            </label>
-                                        ))}
+                                                    <span>{participant.name}</span>
+                                                </label>
+                                            ))}
 
                                     </div>
                                 )}
@@ -606,6 +626,47 @@ function AddExpense() {
                                 + Add New Participant
                             </button>
 
+                        </div>
+                        <div className="expense-field">
+                            <label htmlFor="payer">Paid By</label>
+
+                            <select
+                                id="payer"
+                                value={String(payerId)}
+                                disabled={selectedParticipants.length === 0}
+                                onChange={event => {
+                                    const payer = participants.find(
+                                        person => String(person.id) === event.target.value
+                                    );
+
+                                    if (payer) {
+                                        setPayerId(payer.id);
+                                    }
+                                }}
+                            >
+                                {selectedParticipants.length === 0 && (
+                                    <option value="">Select participants first</option>
+                                )}
+
+                                {participants
+                                    .filter(participant =>
+                                        selectedParticipants.includes(participant.id)
+                                    )
+                                    .map(participant => (
+                                        <option
+                                            key={participant.id}
+                                            value={String(participant.id)}
+                                        >
+                                            {participant.id === 1
+                                                ? 'You'
+                                                : participant.name}
+                                        </option>
+                                    ))}
+                            </select>
+
+                            <p className="expense-field-helper">
+                                Select the participant who originally paid for this expense.
+                            </p>
                         </div>
 
                         {expenseError && (
