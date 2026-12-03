@@ -51,6 +51,9 @@ public class Handler implements RequestHandler<Map<String, Object>, Map<String, 
                     "body", "{\"error\":\"" + error + "\"}", "isBase64Encoded", false);
         }
         String method = http instanceof Map<?, ?> info ? String.valueOf(info.get("method")) : "";
+        if ("OPTIONS".equals(method)) {
+            return response(204, "");
+        }
         if ("/health".equals(path)) {
             if (!"GET".equals(method)) {
                 return response(405, "{\"error\":\"Method not allowed\"}");
