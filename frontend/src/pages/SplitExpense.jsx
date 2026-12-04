@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import Sidebar from '../components/Sidebar';
-import { createExpense } from '../services/mockExpenses';
+import { YOU, createExpense } from '../services/expenses';
 
 export default function SplitExpense() {
     const [expenseDraft] = useState(() => {
@@ -15,6 +15,7 @@ export default function SplitExpense() {
 
     const totalAmount = (expenseDraft?.amountCents ?? 0) / 100;
     const [saveMessage, setSaveMessage] = useState('');
+    const [saving, setSaving] = useState(false);
     const [splitMethod, setSplitMethod] = useState('equal');
     const [selectedParticipants, setSelectedParticipants] =
         useState(expenseDraft?.participantIds ?? []);
@@ -24,13 +25,13 @@ export default function SplitExpense() {
     const totalCents = expenseDraft?.amountCents ?? 0;
     const participantCount = selectedParticipants.length;
 
-    const payerId = expenseDraft?.payerId ?? 1;
+    const payerId = expenseDraft?.payerId ?? YOU;
 
     const payer = participants.find(
         participant => participant.id === payerId
     );
 
-    const payerName = payerId === 1
+    const payerName = payerId === YOU
         ? 'You'
         : payer?.name ?? 'Unknown';
     const baseShare = participantCount > 0
@@ -139,8 +140,8 @@ export default function SplitExpense() {
         window.location.href = '/add-expense';
     }
 
-    function handleSaveExpense() {
-        if (!isSplitValid || !payer ||
+    async function handleSaveExpense() {
+        if (saving || !isSplitValid || !payer ||
             !selectedParticipants.includes(payerId)) {
             return;
         }
@@ -154,6 +155,7 @@ export default function SplitExpense() {
             payerId: payerId,
             description: '',
             splitMethod: splitMethod,
+            entryMethod: expenseDraft.entryMethod,
 
             participants: selectedParticipants.map(id => {
                 const participant = participants.find(
@@ -166,23 +168,26 @@ export default function SplitExpense() {
                     initials: getInitials(participant.name),
                     amountCents: activeShares[id],
                     isPaid: id === payerId || activeShares[id] === 0,
-                    isYou: id === 1
+                    isYou: id === YOU
                 };
             }),
 
             receiptUrl: null
         };
 
+        setSaving(true);
+        setSaveMessage('');
         try {
-            createExpense(newExpense);
+            await createExpense(newExpense);
 
             sessionStorage.removeItem('expenseDraft');
 
             window.location.href = '/history';
         } catch (error) {
             setSaveMessage(
-                'Unable to save expense. Please try again.'
+                error.message || 'Unable to save expense. Please try again.'
             );
+            setSaving(false);
         }
     }
 
@@ -412,9 +417,9 @@ export default function SplitExpense() {
                         type="button"
                         className="split-save-button"
                         onClick={handleSaveExpense}
-                        disabled={!isSplitValid}
+                        disabled={!isSplitValid || saving}
                     >
-                        Save Expense
+                        {saving ? 'Saving...' : 'Save Expense'}
                     </button>
                 </div>
 

@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Sidebar from '../components/Sidebar';
 import {
+    YOU,
     getExpenseById,
     updateExpense,
-    deleteExpense
-} from '../services/mockExpenses';
+    deleteExpense,
+    markParticipantPaid
+} from '../services/expenses';
 
 export default function ExpenseDetails() {
     const searchParams = new URLSearchParams(
@@ -20,15 +22,22 @@ export default function ExpenseDetails() {
     const [editedCategory, setEditedCategory] = useState('');
     const [editedDescription, setEditedDescription] = useState('');
     const [editError, setEditError] = useState('');
-    const [expense, setExpense] = useState(
-        () => getExpenseById(expenseId)
-    );
+    const [expense, setExpense] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState('');
+
+    useEffect(() => {
+        getExpenseById(expenseId)
+            .then(setExpense)
+            .catch(error => setLoadError(error.message))
+            .finally(() => setLoading(false));
+    }, [expenseId]);
 
     const [showReceiptDialog, setShowReceiptDialog] =
         useState(false);
 
-    const payerId = expense?.payerId ?? 1;
-    const isCurrentUserPayer = payerId === 1;
+    const payerId = expense?.payerId ?? YOU;
+    const isCurrentUserPayer = payerId === YOU;
 
     const pendingParticipants = (expense?.participants ?? [])
         .filter(participant =>
@@ -53,26 +62,13 @@ export default function ExpenseDetails() {
         }).format(cents / 100);
     }
 
-    function handleMarkAsPaid(participantId) {
-        const updatedExpense = {
-            ...expense,
-            participants: expense.participants.map(participant =>
-                participant.id === participantId &&
-                    !participant.isPaid &&
-                    (isCurrentUserPayer
-                        ? !participant.isYou
-                        : participant.isYou)
-                    ? {
-                        ...participant,
-                        isPaid: true,
-                        paidAt: new Date().toISOString()
-                    }
-                    : participant
-            )
-        };
-
-        updateExpense(updatedExpense);
-        setExpense(updatedExpense);
+    async function handleMarkAsPaid(participantId) {
+        setLoadError('');
+        try {
+            setExpense(await markParticipantPaid(expense, participantId));
+        } catch (error) {
+            setLoadError(error.message);
+        }
     }
 
     function formatDate(date) {
@@ -95,7 +91,7 @@ export default function ExpenseDetails() {
         setShowEditDialog(true);
     }
 
-    function handleSaveEdit(event) {
+    async function handleSaveEdit(event) {
         event.preventDefault();
 
         if (!editedName.trim()) {
@@ -116,17 +112,38 @@ export default function ExpenseDetails() {
             description: editedDescription.trim()
         };
 
-        updateExpense(updatedExpense);
-        setExpense(updatedExpense);
+        try {
+            setExpense(await updateExpense(updatedExpense));
+        } catch (error) {
+            setEditError(error.message);
+            return;
+        }
 
         setShowEditDialog(false);
         setEditError('');
     }
 
-    function handleDeleteExpense() {
-        deleteExpense(expense.id);
+    async function handleDeleteExpense() {
+        try {
+            await deleteExpense(expense.id);
+        } catch (error) {
+            setShowDeleteDialog(false);
+            setLoadError(error.message);
+            return;
+        }
 
         window.location.href = '/history';
+    }
+
+    if (loading) {
+        return (
+            <div className="expense-details-page">
+                <Sidebar />
+                <main className="expense-details-content">
+                    <p role="status">Loading expense...</p>
+                </main>
+            </div>
+        );
     }
 
     if (!expense) {
@@ -135,6 +152,7 @@ export default function ExpenseDetails() {
                 <Sidebar />
 
                 <main className="expense-details-content">
+                    {loadError && <p className="page-error" role="alert">{loadError}</p>}
                     <div className="expense-not-found">
                         <svg
                             viewBox="0 0 24 24"
@@ -171,6 +189,7 @@ export default function ExpenseDetails() {
             <Sidebar />
 
             <main className="expense-details-content">
+                {loadError && <p className="page-error" role="alert">{loadError}</p>}
                 <div className="expense-details-topbar">
                     <a href="/history" className="back-to-history">
                         ← Back to History

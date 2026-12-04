@@ -1,10 +1,6 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Sidebar from '../components/Sidebar';
-import {
-    getExpenses,
-    settleBalance
-} from '../services/mockExpenses';
-import { calculateBalances } from '../services/balances';
+import { getBalanceSummary, settleBalance } from '../services/expenses';
 
 
 function BalanceRow({ person, type, formatCurrency, onSettle }) {
@@ -45,9 +41,33 @@ function BalanceRow({ person, type, formatCurrency, onSettle }) {
 
 export default function Balances() {
 
-    const [expenses, setExpenses] = useState(
-        () => getExpenses()
-    );
+    const [summary, setSummary] = useState({
+        youOwe: [],
+        youreOwed: [],
+        totalYouOwe: 0,
+        totalYouAreOwed: 0,
+        recentSettlements: []
+    });
+    const [loadError, setLoadError] = useState('');
+    const [settling, setSettling] = useState(false);
+
+    const loadSummary = useCallback(() => {
+        return getBalanceSummary()
+            .then(setSummary)
+            .catch(error => setLoadError(error.message));
+    }, []);
+
+    useEffect(() => {
+        loadSummary();
+    }, [loadSummary]);
+
+    const {
+        youOwe,
+        youreOwed,
+        totalYouOwe,
+        totalYouAreOwed,
+        recentSettlements
+    } = summary;
 
     const [selectedSettlement, setSelectedSettlement] = useState(null);
     const [settlementError, setSettlementError] = useState('');
@@ -59,92 +79,27 @@ export default function Balances() {
         }).format(cents / 100);
     }
 
-    function handleConfirmSettlement() {
-        if (!selectedSettlement) return;
+    async function handleConfirmSettlement() {
+        if (!selectedSettlement || settling) return;
 
+        setSettling(true);
         try {
-            const updatedExpenses = settleBalance(
+            await settleBalance(
                 selectedSettlement.person,
                 selectedSettlement.type
             );
 
-            setExpenses(updatedExpenses);
+            await loadSummary();
             closeSettlement();
         } catch (error) {
             setSettlementError(
-                'Unable to record payment. Please try again.'
+                error.message || 'Unable to record payment. Please try again.'
             );
+        } finally {
+            setSettling(false);
         }
     }
 
-
-    const {
-        youOwe,
-        youreOwed,
-        totalYouOwe,
-        totalYouAreOwed
-    } = calculateBalances(expenses);
-
-    const settlementMap = new Map();
-
-    expenses.forEach(expense => {
-        const payerId = expense.payerId ?? 1;
-
-        const payer = expense.participants.find(
-            participant => participant.id === payerId
-        );
-
-        expense.participants.forEach(participant => {
-            if (
-                !participant.isPaid ||
-                !participant.paidAt ||
-                participant.amountCents <= 0
-            ) {
-                return;
-            }
-
-            let person;
-            let type;
-
-            if (payerId === 1 && !participant.isYou) {
-                person = participant;
-                type = 'received';
-            } else if (payerId !== 1 && participant.isYou && payer) {
-                person = payer;
-                type = 'sent';
-            } else {
-                return;
-            }
-
-            const key = JSON.stringify([
-                person.id,
-                person.name,
-                type,
-                participant.paidAt
-            ]);
-
-            if (!settlementMap.has(key)) {
-                settlementMap.set(key, {
-                    id: key,
-                    name: person.name,
-                    initials: person.initials,
-                    type: type,
-                    amountCents: 0,
-                    date: participant.paidAt,
-                    expenseCount: 0
-                });
-            }
-
-            const settlement = settlementMap.get(key);
-
-            settlement.amountCents += participant.amountCents;
-            settlement.expenseCount += 1;
-        });
-    });
-
-    const recentSettlements = Array.from(settlementMap.values())
-        .sort((a, b) => new Date(b.date) - new Date(a.date))
-        .slice(0, 5);
 
     function formatSettlementDate(date) {
         return new Date(date).toLocaleDateString('en-US', {
@@ -168,6 +123,7 @@ export default function Balances() {
             <Sidebar />
 
             <main className="balances-content">
+                {loadError && <p className="page-error" role="alert">{loadError}</p>}
                 <div className="balances-header">
                     <div>
                         <h1>Balances</h1>
@@ -343,11 +299,15 @@ export default function Balances() {
 
                                         <p>
                                             {formatSettlementDate(settlement.date)}
-                                            {' · '}
-                                            {settlement.expenseCount}{' '}
-                                            {settlement.expenseCount === 1
-                                                ? 'expense'
-                                                : 'expenses'}
+                                            {settlement.expenseCount != null && (
+                                                <>
+                                                    {' · '}
+                                                    {settlement.expenseCount}{' '}
+                                                    {settlement.expenseCount === 1
+                                                        ? 'expense'
+                                                        : 'expenses'}
+                                                </>
+                                            )}
                                         </p>
                                     </div>
 
@@ -427,8 +387,9 @@ export default function Balances() {
                                     type="button"
                                     className="settlement-confirm-button"
                                     onClick={handleConfirmSettlement}
+                                    disabled={settling}
                                 >
-                                    Confirm Payment
+                                    {settling ? 'Saving...' : 'Confirm Payment'}
                                 </button>
                             </div>
                         </div>
