@@ -5,6 +5,11 @@ import Login from './pages/Login';
 import Signup from './pages/Signup';
 import Profile from './pages/Profile';
 import Home from './pages/Home';
+import AddExpense from './pages/AddExpense';
+import SplitExpense from './pages/SplitExpense';
+import ExpenseDetails from './pages/ExpenseDetails';
+import History from './pages/History';
+import Balances from './pages/Balances';
 
 function ProjectStarter() {
   const [status, setStatus] = useState('Not checked');
@@ -69,6 +74,21 @@ function App() {
 
     case '/home':
       return <Home />;
+
+    case '/add-expense':
+      return <AddExpense />;
+
+    case '/split-expense':
+      return <SplitExpense />;
+    
+    case '/expense-details':
+      return <ExpenseDetails />;
+    
+    case '/history':
+      return<History />
+    
+    case '/balances':
+      return <Balances />
 
     default:
 

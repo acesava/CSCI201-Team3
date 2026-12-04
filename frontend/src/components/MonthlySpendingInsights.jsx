@@ -95,6 +95,7 @@ export default function MonthlySpendingInsights() {
           </>}
           {data.available ? <p className="monthly-insights-summary">{data.summary}</p>
             : <p role="status">{data.message}</p>}
+          <p className="monthly-insights-period">Insights use expenses saved to your account. Demo expenses stored in this browser are excluded.</p>
         </>}
       </div>
     </section>

@@ -116,6 +116,7 @@ Every request recomputes the statistics fingerprint for both months before reusi
 Adding, editing, moving, or deleting an expense therefore refreshes the summary on the next request when the statistics change.
 An empty current month never returns an older cached summary.
 The card rechecks on mount, window focus, or **Refresh**, including when returning from an expense screen.
+The demo expense screens currently store changes in browser session storage, so those changes do not affect the backend summary.
 If Gemini is unavailable or times out, `available` is false but calculated `stats` remain available.
 No database migration or new dependency is required beyond the existing initial schema and backend configuration below.
 
