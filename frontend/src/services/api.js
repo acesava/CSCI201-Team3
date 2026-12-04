@@ -13,24 +13,44 @@ export async function apiRequest(path, method = 'GET', body = null, token = null
         headers.Authorization = `Bearer ${token}`;
     }
 
-    const response = await fetch(`${API_BASE_URL}${path}`, {
-        method,
-        headers,
-        body: body === null ? undefined : JSON.stringify(body),
-        signal: AbortSignal.timeout(15000)
-    });
+    let response;
+    try {
+        response = await fetch(`${API_BASE_URL}${path}`, {
+            method,
+            headers,
+            body: body === null ? undefined : JSON.stringify(body),
+            signal: AbortSignal.timeout(15000)
+        });
+    } catch (cause) {
+        throw new Error(cause.name === 'TimeoutError' || cause.name === 'AbortError'
+            ? 'The request timed out. Please try again.'
+            : 'Could not reach the backend. Please try again.');
+    }
+
+    if (response.status === 429) {
+        const retryAfter = response.headers.get('retry-after');
+        const seconds = /^\d+$/.test(retryAfter || '') ? Number(retryAfter)
+            : Math.max(0, Math.ceil((Date.parse(retryAfter) - Date.now()) / 1000));
+        const error = new Error(Number.isFinite(seconds)
+            ? `Too many requests. Wait ${seconds} seconds before trying again.`
+            : 'Too many requests. Please wait before trying again.');
+        error.status = 429;
+        throw error;
+    }
 
     if (response.status === 204) {
         return null;
     }
 
-    const data = await response.json();
+    const data = await response.json().catch(() => null);
 
     if (!response.ok) {
-        const error = new Error(data.error || 'Something went wrong.');
+        const error = new Error(data?.error || 'Something went wrong. Please try again.');
         error.status = response.status;
         throw error;
     }
+
+    if (data === null) throw new Error('The backend returned an unexpected response.');
 
     return data;
 }

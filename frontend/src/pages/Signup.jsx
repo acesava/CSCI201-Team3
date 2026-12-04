@@ -37,7 +37,7 @@ function Signup() {
 
         try {
             await register(displayName.trim(), email, password);
-            setMessage('Account created successfully!');
+            window.location.replace('/home');
         } catch (error) {
             setMessage(error.message);
         } finally {

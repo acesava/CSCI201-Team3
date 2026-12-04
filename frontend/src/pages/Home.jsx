@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import Sidebar from '../components/Sidebar';
+import MonthlySpendingInsights from '../components/MonthlySpendingInsights';
 import { getExpenses } from '../services/mockExpenses';
 import { calculateBalances } from '../services/balances';
 
@@ -13,13 +14,6 @@ function Home() {
         .join('');
 
 
-    function formatCurrency(amount) {
-        return new Intl.NumberFormat('en-US', {
-            style: 'currency',
-            currency: 'USD'
-        }).format(amount);
-    }
-
     const [expenses] = useState(() => getExpenses());
 
     const {
@@ -31,13 +25,6 @@ function Home() {
         (total, expense) => total + expense.amountCents,
         0
     );
-
-    function formatCurrency(cents) {
-        return new Intl.NumberFormat('en-US', {
-            style: 'currency',
-            currency: 'USD'
-        }).format(cents / 100);
-    }
 
     function formatCurrency(cents) {
         return new Intl.NumberFormat('en-US', {
@@ -148,13 +135,8 @@ function Home() {
                         <p>{formatCurrency(totalExpensesCents)}</p>
                     </a>
                 </section>
-                {/* AI components — to be implemented later */}
                 <div className="home-insights-grid">
-                    <section className="home-insight-card">
-                        <h2>AI Expense Summary & Insights</h2>
-
-                        {/* AI Summary component goes here */}
-                    </section>
+                    <MonthlySpendingInsights />
 
                     <section className="home-insight-card">
                         <h2>Spending Forecast</h2>

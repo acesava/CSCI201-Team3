@@ -19,7 +19,7 @@ function Login(){
 
         try {
             await login(email, password);
-            setMessage('Login successful!');
+            window.location.replace('/home');
         } catch (error) {
             setMessage(error.message);
         } finally {

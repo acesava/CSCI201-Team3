@@ -67,6 +67,8 @@ DynamoDB integration test (optional, needs DynamoDB Local): `DYNAMODB_LOCAL_ENDP
 
 ## Code style
 
+Write code and comments in English; this is a US university project.
+
 Match the surrounding code. Specifics that differ from defaults:
 
 **Java**: 4-space indent, Java 21 features (records, `switch ->`, pattern `instanceof`). Make classes package-private and `final` unless they must be public. Inject dependencies through a package-private constructor; the public no-arg constructor delegates to it:

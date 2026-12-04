@@ -107,6 +107,28 @@ A `422` means the receipt was unreadable; a `503` means scanning is down; show m
 Each account can scan 20 receipts and generate 10 new summaries per UTC day; an unchanged month reuses the stored summary.
 Only aggregated statistics are sent to Gemini, never names, descriptions, or phone numbers.
 
+The Home dashboard's **Monthly Spending Insights** card uses the existing monthly summary route.
+Omitting `month` selects the current UTC calendar month; comparison uses the preceding calendar month.
+Statistics include only the account holder's assigned `expense_shares`, regardless of who paid upfront.
+Java computes totals, category percentages, and changes with `BigDecimal`; decimal amounts in `stats` remain strings.
+If the previous month has no shares, comparison fields are omitted; if its total is zero, the dollar change is returned but `changePercent` is omitted.
+Every request recomputes the statistics fingerprint for both months before reusing `monthly_summaries`.
+Adding, editing, moving, or deleting an expense therefore refreshes the summary on the next request when the statistics change.
+An empty current month never returns an older cached summary.
+The card rechecks on mount, window focus, or **Refresh**, including when returning from an expense screen.
+The demo expense screens currently store changes in browser session storage, so those changes do not affect the backend summary.
+If Gemini is unavailable or times out, `available` is false but calculated `stats` remain available.
+No database migration or new dependency is required beyond the existing initial schema and backend configuration below.
+
+Focused offline tests, from the repository root:
+
+```sh
+(cd backend && ./mvnw -Dtest=SpendingStatsTest,MonthlySummaryServiceTest,ApiFlowTest test)
+(cd frontend && node --experimental-vm-modules --test tests/insights.test.mjs)
+```
+
+These tests fake Gemini and make no live Gemini requests.
+
 ## Lambda configuration
 
 | Variable | Purpose |
