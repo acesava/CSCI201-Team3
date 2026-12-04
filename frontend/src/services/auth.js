@@ -6,6 +6,7 @@ export async function login(email, password) {
         password
     });
 
+    sessionStorage.removeItem('expenseDraft');
     localStorage.setItem('token', data.token);
     return data;
 }
@@ -17,6 +18,7 @@ export async function register(displayName, email, password) {
         password
     });
 
+    sessionStorage.removeItem('expenseDraft');
     localStorage.setItem('token', data.token);
     return data;
 }
@@ -27,6 +29,8 @@ export function getToken() {
 
 export function clearSession() {
     localStorage.removeItem('token');
+    // A half-entered expense holds the previous account's participant ids.
+    sessionStorage.removeItem('expenseDraft');
 }
 
 export async function getCurrentUser() {

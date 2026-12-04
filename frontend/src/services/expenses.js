@@ -190,8 +190,10 @@ export async function updateExpense(expense) {
   if (isPreview()) return mock.updateExpense(expense);
   const selfId = await loadSelfId();
   const ids = expense.participants.map(participant => toApi(participant.id, selfId));
-  // Equal splits are recomputed identically from the same participant order; anything else keeps its exact amounts.
-  const keepEqual = expense.splitMethod === 'equal';
+  // The database returns shares sorted by participant id, so re-splitting an uneven equal split could move
+  // the leftover cent to someone else. Only resend "equal" when every share is identical.
+  const keepEqual = expense.splitMethod === 'equal' &&
+    expense.participants.every(participant => participant.amountCents === expense.participants[0].amountCents);
   const body = {
     description: expense.name,
     category: expense.category || 'Other',
@@ -218,6 +220,12 @@ export async function updateExpense(expense) {
 export async function deleteExpense(id) {
   if (isPreview()) return mock.deleteExpense(id);
   await call(`/expenses/${encodeURIComponent(id)}`, 'DELETE');
+  // "Mark as Paid" payments belong to this expense; leaving them would turn into a debt in the other direction.
+  // Person-level "Settle Up" payments have no note and are kept.
+  const { settlements } = await call('/settlements');
+  await Promise.all(settlements
+    .filter(settlement => settlement.note === expenseNote(id))
+    .map(settlement => call(`/settlements/${settlement.id}`, 'DELETE')));
 }
 
 /**
