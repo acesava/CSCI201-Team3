@@ -129,7 +129,7 @@ function Sidebar() {
             {isGuest && (
                 <div className="sidebar-guest-actions">
                     <span className="guest-mode-label">
-                        Guest Mode
+                        Guest Preview
                     </span>
 
                     <a href="/login" className="sidebar-link">

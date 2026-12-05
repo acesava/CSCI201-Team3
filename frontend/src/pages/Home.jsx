@@ -56,21 +56,6 @@ function Home() {
             <Sidebar />
 
             <main className="home-content">
-                {isGuest && (
-                    <div className="guest-banner">
-                        <div>
-                            <strong>You're exploring as a guest!</strong>
-                            <p>
-                                Try Split Together with sample data.
-                                Create an account to save your own expenses.
-                            </p>
-                        </div>
-
-                        <a href="/signup" className="guest-banner-button">
-                            Create Account
-                        </a>
-                    </div>
-                )}
                 {loadError && <p className="page-error" role="alert">{loadError}</p>}
                 <div className="home-header">
                     <div>
