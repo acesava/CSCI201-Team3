@@ -98,11 +98,122 @@ function toApi(id, selfId) {
 const expenseNote = expenseId => `expense:${expenseId}`;
 
 function paidForExpense(expenseId, fromId, toId, context) {
-  return context.settlements.some(settlement =>
-    settlement.status === 'confirmed' &&
-    settlement.note === expenseNote(expenseId) &&
-    settlement.fromParticipantId === fromId &&
-    settlement.toParticipantId === toId);
+  const debts = [];
+
+  // Collect expenses between these two participants.
+  for (const expense of context.expenses) {
+    if (expense.payments.length !== 1) continue;
+
+    const payer = expense.payments[0].participantId;
+
+    if (payer !== fromId && payer !== toId) continue;
+
+    const debtor = payer === toId ? fromId : toId;
+
+    const share = expense.shares.find(
+      share => share.participantId === debtor
+    );
+
+    if (!share || share.amountCents <= 0) continue;
+
+    debts.push({
+      expenseId: expense.id,
+      from: debtor,
+      to: payer,
+      remaining: share.amountCents,
+      createdAt: expense.createdAt
+    });
+  }
+
+  debts.sort((a, b) =>
+    a.createdAt.localeCompare(b.createdAt) ||
+    a.expenseId.localeCompare(b.expenseId)
+  );
+
+  const settlements = context.settlements
+    .filter(settlement =>
+      settlement.status === 'confirmed' &&
+      (
+        (settlement.fromParticipantId === fromId &&
+          settlement.toParticipantId === toId) ||
+        (settlement.fromParticipantId === toId &&
+          settlement.toParticipantId === fromId)
+      )
+    )
+    .sort((a, b) =>
+      (a.confirmedAt || a.createdAt).localeCompare(
+        b.confirmedAt || b.createdAt
+      )
+    );
+
+  for (const settlement of settlements) {
+    const settledAt =
+      settlement.confirmedAt || settlement.createdAt;
+
+    const eligible = debts.filter(debt =>
+      debt.remaining > 0 &&
+      debt.createdAt <= settledAt
+    );
+
+    let remainingPayment = settlement.amountCents;
+
+    const outgoing = eligible.filter(debt =>
+      debt.from === settlement.fromParticipantId &&
+      debt.to === settlement.toParticipantId
+    );
+
+    // Handle payments for a specific expense.
+    if (settlement.note?.startsWith('expense:')) {
+      const debt = outgoing.find(debt =>
+        settlement.note === expenseNote(debt.expenseId)
+      );
+
+      if (debt) {
+        debt.remaining = Math.max(
+          0, debt.remaining - remainingPayment
+        );
+      }
+
+      continue;
+    }
+
+    // Apply a general settlement to outstanding debts.
+    for (const debt of outgoing) {
+      const applied = Math.min(
+        debt.remaining, remainingPayment
+      );
+
+      debt.remaining -= applied;
+      remainingPayment -= applied;
+
+      if (remainingPayment === 0) break;
+    }
+
+    // Offset remaining mutual debts.
+    const incoming = eligible.filter(debt =>
+      debt.from === settlement.toParticipantId &&
+      debt.to === settlement.fromParticipantId
+    );
+
+    for (const debt of outgoing) {
+      for (const opposite of incoming) {
+        const offset = Math.min(
+          debt.remaining, opposite.remaining
+        );
+
+        debt.remaining -= offset;
+        opposite.remaining -= offset;
+      }
+    }
+  }
+
+  const target = debts.find(debt =>
+    debt.expenseId === expenseId &&
+    debt.from === fromId &&
+    debt.to === toId
+  );
+
+  return target?.remaining === 0;
 }
 
 function adaptExpense(expense, context) {
@@ -130,11 +241,10 @@ function adaptExpense(expense, context) {
         initials: initials(share.name),
         amountCents: share.amountCents,
         isYou: id === YOU,
-        // Paid when "Mark as Paid" recorded a payment for this expense, or "Settle Up" cleared
-        // everything this person owed the payer.
+        // Mark a share as paid only when the participant originally
+        // paid the expense, owes nothing, or has a recorded payment.
         isPaid: id === payerId || share.amountCents === 0 ||
-          paidForExpense(expense.id, share.participantId, payerUuid, context) ||
-          owedBetween(share.participantId, payerUuid, context) <= 0
+          paidForExpense(expense.id, share.participantId, payerUuid, context)
       };
     })
   };
@@ -303,7 +413,27 @@ export async function getBalanceSummary() {
     return expenses
       .filter(expense => {
         const ids = [...expense.shares, ...expense.payments].map(amount => amount.participantId);
-        return ids.includes(otherId) && ids.includes(selfId);
+        if (!ids.includes(otherId) || !ids.includes(selfId)) {
+          return false;
+        }
+
+        const payerId = expense.payments[0]?.participantId;
+
+        if (payerId !== selfId && payerId !== otherId) {
+          return false;
+        }
+
+        const debtorId = payerId === selfId ? otherId : selfId;
+
+        const share = expense.shares.find(
+          share => share.participantId === debtorId
+        );
+
+        return Boolean(
+          share &&
+          share.amountCents > 0 &&
+          !paidForExpense(expense.id, debtorId, payerId, context)
+        );
       })
       .map(expense => ({
         id: expense.id,
