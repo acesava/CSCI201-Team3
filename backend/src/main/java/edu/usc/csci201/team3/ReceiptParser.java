@@ -27,8 +27,11 @@ final class ReceiptParser {
     record Draft(String merchant, Long totalCents, Long subtotalCents, Long taxCents, Long tipCents,
                  String date, String category, List<DraftItem> items) {}
 
-    private static final Pattern LABELED_TOTAL = Pattern.compile(
-            "(?i)^\\s*(?:grand\\s+total|total\\s+due|amount\\s+due|balance\\s+due|total)\\b\\s*[:$€£\\s]*([\\d.,\\s]+)");
+    private static final String TOTAL_LABEL = "(?i)^\\s*(?:grand\\s+total|total\\s+due|amount\\s+due|balance\\s+due|total)\\b";
+    private static final Pattern LABELED_TOTAL = Pattern.compile(TOTAL_LABEL + "\\s*[:$€£\\s]*([\\d.,\\s]+)");
+    // The Swiss receipt's final F can look like E. Only accept a split decimal on a complete currency-labelled total.
+    private static final Pattern CURRENCY_TOTAL = Pattern.compile(TOTAL_LABEL
+            + "\\s*[:;]?\\s*(?:CH[FE]|USD|EUR|GBP|CAD|AUD)\\s+(\\d+)(?:[.,]|\\s+)(\\d{2})\\s*$");
     private static final Pattern MONEY = Pattern.compile("(?<!\\d)(\\d+(?:[.,]\\d{3})*[.,]\\d{2}|\\d+\\s*[.,]\\s*\\d{2})(?!\\d)");
     private static final Pattern ITEM = Pattern.compile(
             "^\\s*(?:(\\d{1,3})\\s*[xX@]?\\s+)?([\\p{L}][\\p{L}\\d &'./-]*?)\\s*\\.*\\s*\\$?\\s*(\\d{1,5}[.,]\\d{2})\\s*[A-Z]?\\s*$");
@@ -147,6 +150,11 @@ final class ReceiptParser {
         String[] lines = text.split("\\R");
         for (String line : lines) {
             if (line.toLowerCase(Locale.ROOT).matches("\\s*sub\\s*-?total.*")) continue;
+            Matcher currency = CURRENCY_TOTAL.matcher(line);
+            if (currency.matches()) {
+                Long amount = toCents(currency.group(1) + "." + currency.group(2));
+                if (amount != null) return amount;
+            }
             Matcher m = LABELED_TOTAL.matcher(line);
             if (m.find()) {
                 Long amount = toCents(m.group(1));
