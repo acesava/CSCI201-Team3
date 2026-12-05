@@ -40,5 +40,8 @@ final class Models {
     /** One of the account holder's own assigned shares, used for monthly statistics. */
     record ShareRow(LocalDate date, String category, long amountCents) {}
 
+    /** A stored receipt photo, already downscaled and re-encoded by the backend. */
+    record ReceiptImage(String contentType, byte[] image) {}
+
     record CachedSummary(String fingerprint, String summary, Instant createdAt) {}
 }

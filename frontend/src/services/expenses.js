@@ -233,6 +233,7 @@ function adaptExpense(expense, context) {
     payerId,
     payments: expense.payments,
     receiptUrl: null,
+    hasReceipt: Boolean(expense.hasReceipt),
     participants: expense.shares.map(share => {
       const id = toPage(share.participantId, context.selfId);
       return {
@@ -336,6 +337,31 @@ export async function deleteExpense(id) {
   await Promise.all(settlements
     .filter(settlement => settlement.note === expenseNote(id))
     .map(settlement => call(`/settlements/${settlement.id}`, 'DELETE')));
+}
+
+// ---- Receipt images (API mode only; guests keep the sample data's receiptUrl) ----
+
+/** imageDataUrl is a data URL or plain base64 JPEG/PNG. */
+export async function uploadExpenseReceipt(expenseId, imageDataUrl) {
+  if (isPreview()) return;
+  await call(`/expenses/${encodeURIComponent(expenseId)}/receipt`, 'PUT', { imageBase64: imageDataUrl });
+}
+
+/** Returns a data URL for the stored receipt, or null if the expense has none. */
+export async function getExpenseReceipt(expenseId) {
+  if (isPreview()) return null;
+  try {
+    const { contentType, imageBase64 } = await call(`/expenses/${encodeURIComponent(expenseId)}/receipt`);
+    return `data:${contentType};base64,${imageBase64}`;
+  } catch (error) {
+    if (error.status === 404) return null;
+    throw error;
+  }
+}
+
+export async function deleteExpenseReceipt(expenseId) {
+  if (isPreview()) return;
+  await call(`/expenses/${encodeURIComponent(expenseId)}/receipt`, 'DELETE');
 }
 
 /**

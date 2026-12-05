@@ -505,4 +505,108 @@ class ApiFlowTest {
         handler = new Handler(new IpRateLimiter((key, expiry, limit) -> true, clock), () -> broken);
         assertEquals(503, call("GET", "/balances", "some-token", null).status());
     }
+
+    private static String imageBody(int width, int height) throws IOException {
+        // Transparent PNG, so the test also covers converting alpha to RGB before JPEG encoding.
+        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        ByteArrayOutputStream png = new ByteArrayOutputStream();
+        ImageIO.write(image, "png", png);
+        return "{\"imageBase64\":\"data:image/png;base64," + Base64.getEncoder().encodeToString(png.toByteArray()) + "\"}";
+    }
+
+    private String expense(String token, String description) {
+        Reply reply = call("POST", "/expenses", token, """
+                {"description":"%s","date":"2026-11-12","totalCents":500,"participants":["%s"]}
+                """.formatted(description, selfId(token)));
+        assertEquals(201, reply.status(), reply.json().toString());
+        return reply.json().get("id").asText();
+    }
+
+    private BufferedImage storedReceipt(String token, String expenseId) throws IOException {
+        Reply reply = call("GET", "/expenses/" + expenseId + "/receipt", token, null);
+        assertEquals(200, reply.status(), String.valueOf(reply.json()));
+        assertEquals("image/jpeg", reply.json().get("contentType").asText());
+        byte[] jpeg = Base64.getDecoder().decode(reply.json().get("imageBase64").asText());
+        return ImageIO.read(new java.io.ByteArrayInputStream(jpeg));
+    }
+
+    private boolean hasReceipt(String token, String expenseId) {
+        boolean single = call("GET", "/expenses/" + expenseId, token, null).json().get("hasReceipt").asBoolean();
+        for (JsonNode e : call("GET", "/expenses", token, null).json().get("expenses")) {
+            if (e.get("id").asText().equals(expenseId)) {
+                assertEquals(single, e.get("hasReceipt").asBoolean(), "list and detail views must agree");
+                return single;
+            }
+        }
+        throw new AssertionError("expense missing from history");
+    }
+
+    @Test void receiptImageIsDownscaledReplacedKeptOnEditAndDeleted() throws IOException {
+        String token = register("alex@usc.edu");
+        String id = expense(token, "Groceries");
+        assertFalse(hasReceipt(token, id));
+        assertEquals(404, call("GET", "/expenses/" + id + "/receipt", token, null).status());
+
+        assertEquals(204, call("PUT", "/expenses/" + id + "/receipt", token, imageBody(1000, 3000)).status());
+        BufferedImage stored = storedReceipt(token, id);
+        assertEquals(ReceiptService.MAX_STORED_EDGE, Math.max(stored.getWidth(), stored.getHeight()));
+        assertEquals(1600, stored.getHeight());
+        assertTrue(hasReceipt(token, id));
+
+        // Editing the expense keeps its receipt.
+        assertEquals(200, call("PUT", "/expenses/" + id, token, """
+                {"description":"Groceries and snacks","date":"2026-11-12","totalCents":700,"participants":["%s"]}
+                """.formatted(selfId(token))).status());
+        assertTrue(hasReceipt(token, id));
+
+        // Uploading again replaces the image; small images keep their size.
+        assertEquals(204, call("PUT", "/expenses/" + id + "/receipt", token, imageBody(120, 60)).status());
+        stored = storedReceipt(token, id);
+        assertEquals(120, stored.getWidth());
+        assertEquals(60, stored.getHeight());
+
+        assertEquals(204, call("DELETE", "/expenses/" + id + "/receipt", token, null).status());
+        assertEquals(404, call("GET", "/expenses/" + id + "/receipt", token, null).status());
+        assertFalse(hasReceipt(token, id));
+    }
+
+    @Test void receiptImagesAreOnlyAvailableToTheExpenseOwner() throws IOException {
+        String alex = register("alex@usc.edu");
+        String sam = register("sam@usc.edu");
+        String id = expense(alex, "Secret");
+        String body = imageBody(40, 80);
+        assertEquals(204, call("PUT", "/expenses/" + id + "/receipt", alex, body).status());
+
+        assertEquals(404, call("GET", "/expenses/" + id + "/receipt", sam, null).status());
+        assertEquals(404, call("PUT", "/expenses/" + id + "/receipt", sam, body).status());
+        // Ownership is checked before the image, so an invalid image does not reveal that the expense exists.
+        assertEquals(404, call("PUT", "/expenses/" + id + "/receipt", sam, "{\"imageBase64\":\"bm90IGFuIGltYWdl\"}").status());
+        assertEquals(404, call("DELETE", "/expenses/" + id + "/receipt", sam, null).status());
+        assertEquals(404, call("PUT", "/expenses/" + java.util.UUID.randomUUID() + "/receipt", alex, body).status());
+        assertEquals(401, call("GET", "/expenses/" + id + "/receipt", null, null).status());
+        assertTrue(hasReceipt(alex, id), "Sam's attempts must not change Alex's receipt");
+    }
+
+    @Test void invalidReceiptImagesAreRejected() {
+        String token = register("alex@usc.edu");
+        String id = expense(token, "Lunch");
+        assertEquals(400, call("PUT", "/expenses/" + id + "/receipt", token, "{\"imageBase64\":\"bm90IGFuIGltYWdl\"}").status());
+        assertEquals(400, call("PUT", "/expenses/" + id + "/receipt", token, "{}").status());
+        assertFalse(hasReceipt(token, id));
+    }
+
+    @Test void receiptImageIsDeletedWithItsExpenseAndAccount() throws IOException {
+        String token = register("alex@usc.edu");
+        String first = expense(token, "Dinner");
+        String second = expense(token, "Movie");
+        assertEquals(204, call("PUT", "/expenses/" + first + "/receipt", token, imageBody(40, 80)).status());
+        assertEquals(204, call("PUT", "/expenses/" + second + "/receipt", token, imageBody(40, 80)).status());
+
+        assertEquals(204, call("DELETE", "/expenses/" + first, token, null).status());
+        assertTrue(repo.findReceiptImage(java.util.UUID.fromString(first)).isEmpty());
+        assertTrue(repo.findReceiptImage(java.util.UUID.fromString(second)).isPresent());
+
+        assertEquals(204, call("DELETE", "/me", token, "{\"password\":\"hunter2hunter2\"}").status());
+        assertTrue(repo.findReceiptImage(java.util.UUID.fromString(second)).isEmpty());
+    }
 }

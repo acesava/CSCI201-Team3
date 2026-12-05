@@ -5,6 +5,7 @@ import edu.usc.csci201.team3.Models.CachedSummary;
 import edu.usc.csci201.team3.Models.Expense;
 import edu.usc.csci201.team3.Models.Participant;
 import edu.usc.csci201.team3.Models.Preferences;
+import edu.usc.csci201.team3.Models.ReceiptImage;
 import edu.usc.csci201.team3.Models.Settlement;
 import edu.usc.csci201.team3.Models.ShareRow;
 import edu.usc.csci201.team3.Models.User;
@@ -18,6 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /** Test double mirroring JdbcRepository's semantics, including cascades and compare-and-set updates. */
@@ -31,6 +33,7 @@ class InMemoryRepository implements Repository {
     final Map<UUID, Settlement> settlements = new LinkedHashMap<>();
     final Map<String, CachedSummary> summaries = new HashMap<>();
     final Map<String, Integer> quotas = new HashMap<>();
+    final Map<UUID, ReceiptImage> receipts = new HashMap<>();
 
     public synchronized Optional<User> findUserByEmail(String email) {
         return users.values().stream().filter(u -> u.email().equalsIgnoreCase(email)).findFirst();
@@ -63,6 +66,7 @@ class InMemoryRepository implements Repository {
         sessions.values().removeIf(s -> s.userId().equals(userId));
         participants.values().removeIf(p -> p.ownerId().equals(userId));
         expenses.values().removeIf(e -> e.ownerId().equals(userId));
+        receipts.keySet().retainAll(expenses.keySet());
         settlements.values().removeIf(s -> s.ownerId().equals(userId));
     }
 
@@ -118,6 +122,25 @@ class InMemoryRepository implements Repository {
 
     public synchronized void deleteExpense(UUID expenseId) {
         expenses.remove(expenseId);
+        receipts.remove(expenseId);
+    }
+
+    public synchronized void saveReceiptImage(UUID expenseId, ReceiptImage image) {
+        // Mirrors the foreign key: an image cannot outlive or precede its expense.
+        if (!expenses.containsKey(expenseId)) throw new IllegalStateException("No such expense");
+        receipts.put(expenseId, image);
+    }
+
+    public synchronized Optional<ReceiptImage> findReceiptImage(UUID expenseId) {
+        return Optional.ofNullable(receipts.get(expenseId));
+    }
+
+    public synchronized void deleteReceiptImage(UUID expenseId) {
+        receipts.remove(expenseId);
+    }
+
+    public synchronized Set<UUID> findExpenseIdsWithReceipts(UUID ownerId) {
+        return Set.copyOf(receipts.keySet().stream().filter(id -> expenses.get(id).ownerId().equals(ownerId)).toList());
     }
 
     public synchronized void saveSettlement(Settlement settlement) {
