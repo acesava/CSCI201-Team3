@@ -39,3 +39,27 @@ export async function scanReceipt(file) {
     token
   );
 }
+
+const STORED_RECEIPT_EDGE = 1600;
+
+/**
+ * Shrinks a receipt photo to a JPEG data URL (longest side 1600 px), small enough for sessionStorage.
+ * The backend re-validates and re-encodes it, so this only saves bandwidth and storage quota.
+ */
+export async function downscaleReceipt(file) {
+  const bitmap = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, STORED_RECEIPT_EDGE / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext('2d');
+    // JPEG has no alpha; paint white first so transparent PNGs do not turn black.
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.8);
+  } finally {
+    bitmap.close();
+  }
+}

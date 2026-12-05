@@ -1,6 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react'; import Sidebar from '../components/Sidebar';
-import { scanReceipt } from '../services/receipts';
-import { YOU, addParticipant, getParticipants } from '../services/expenses';
+import { downscaleReceipt, scanReceipt } from '../services/receipts';
+import { YOU, addParticipant, getParticipants, isPreview } from '../services/expenses';
+
+// The receipt travels to Split Expense separately from the draft: the page navigation is a full reload,
+// so it must survive in sessionStorage, and a quota error must not lose the draft itself.
+const RECEIPT_KEY = 'expenseDraftReceipt';
 import ProfileAvatar from '../components/ProfileAvatar';
 
 function AddExpense() {
@@ -15,6 +19,10 @@ function AddExpense() {
     });
     const [entryMode, setEntryMode] = useState('scan');
     const [receiptFile, setReceiptFile] = useState(null);
+    // Downscaled receipt from an earlier visit (Back from Split Expense reloads this page).
+    const [storedReceipt, setStoredReceipt] = useState(
+        () => sessionStorage.getItem(RECEIPT_KEY)
+    );
 
     const scanInputRef = useRef(null);
     const uploadInputRef = useRef(null);
@@ -100,6 +108,8 @@ function AddExpense() {
     function handleRemoveReceipt() {
         scanRequestRef.current += 1;
         setReceiptFile(null);
+        setStoredReceipt(null);
+        sessionStorage.removeItem(RECEIPT_KEY);
         setScanning(false);
         setScanError('');
         setScanSuccess('');
@@ -114,6 +124,7 @@ function AddExpense() {
         const requestId = ++scanRequestRef.current;
 
         setReceiptFile(file);
+        setStoredReceipt(null);
         setScanning(true);
         setScanError('');
         setScanSuccess('');
@@ -235,7 +246,26 @@ function AddExpense() {
 
         closeParticipantDialog();
     }
-    function handleAddExpense(event) {
+    async function storeReceiptForSplit() {
+        if (isPreview()) {
+            sessionStorage.removeItem(RECEIPT_KEY);
+            return true;
+        }
+        if (!receiptFile) {
+            if (!storedReceipt) sessionStorage.removeItem(RECEIPT_KEY);
+            return true;
+        }
+        try {
+            sessionStorage.setItem(RECEIPT_KEY, await downscaleReceipt(receiptFile));
+            return true;
+        } catch {
+            // Too large for sessionStorage or unreadable: save the expense without its photo.
+            sessionStorage.removeItem(RECEIPT_KEY);
+            return false;
+        }
+    }
+
+    async function handleAddExpense(event) {
         event.preventDefault();
 
         setExpenseError('');
@@ -269,12 +299,16 @@ function AddExpense() {
             participantIds: selectedParticipants,
             participants: participants,
             payerId: payerId,
-            entryMethod: receiptFile ? 'receipt' : 'manual'
+            entryMethod: receiptFile || storedReceipt ? 'receipt' : 'manual'
         };
 
         if (!selectedParticipants.includes(payerId)) {
             setExpenseError('Please select a valid payer.');
             return;
+        }
+
+        if (!await storeReceiptForSplit()) {
+            expenseData.receiptNotKept = true;
         }
 
         sessionStorage.setItem(
@@ -423,16 +457,16 @@ function AddExpense() {
                     onSubmit={handleAddExpense}
                 >
                     <div className="receipt-preview-panel">
-                        {receiptPreview ? (
+                        {receiptPreview || storedReceipt ? (
                             <>
                                 <img
-                                    src={receiptPreview}
+                                    src={receiptPreview || storedReceipt}
                                     alt="Selected receipt"
                                     className="receipt-preview-image"
                                 />
 
                                 <p className="receipt-file-name">
-                                    {receiptFile?.name}
+                                    {receiptFile?.name ?? 'Saved receipt'}
                                 </p>
 
                                 <button

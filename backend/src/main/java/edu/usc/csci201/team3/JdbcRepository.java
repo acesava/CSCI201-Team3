@@ -6,6 +6,7 @@ import edu.usc.csci201.team3.Models.Expense;
 import edu.usc.csci201.team3.Models.Item;
 import edu.usc.csci201.team3.Models.Participant;
 import edu.usc.csci201.team3.Models.Preferences;
+import edu.usc.csci201.team3.Models.ReceiptImage;
 import edu.usc.csci201.team3.Models.Settlement;
 import edu.usc.csci201.team3.Models.ShareRow;
 import edu.usc.csci201.team3.Models.User;
@@ -23,6 +24,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /** Supabase Postgres implementation. Table definitions live in database/migrations. */
@@ -259,6 +261,37 @@ final class JdbcRepository implements Repository {
 
     public void deleteExpense(UUID expenseId) {
         db.read(c -> update(c, "delete from team3_app.expenses where expense_id = ?", s -> s.setObject(1, expenseId)));
+    }
+
+    // ---- Receipt images ----
+
+    public void saveReceiptImage(UUID expenseId, ReceiptImage image) {
+        db.read(c -> update(c, """
+                insert into team3_app.receipt_images (expense_id, content_type, image, byte_size) values (?, ?, ?, ?)
+                on conflict (expense_id) do update set content_type = excluded.content_type, image = excluded.image,
+                    byte_size = excluded.byte_size, created_at = now()
+                """, s -> {
+            s.setObject(1, expenseId);
+            s.setString(2, image.contentType());
+            s.setBytes(3, image.image());
+            s.setInt(4, image.image().length);
+        }));
+    }
+
+    public Optional<ReceiptImage> findReceiptImage(UUID expenseId) {
+        return db.read(c -> first(c, "select content_type, image from team3_app.receipt_images where expense_id = ?",
+                s -> s.setObject(1, expenseId), r -> new ReceiptImage(r.getString(1), r.getBytes(2))));
+    }
+
+    public void deleteReceiptImage(UUID expenseId) {
+        db.read(c -> update(c, "delete from team3_app.receipt_images where expense_id = ?", s -> s.setObject(1, expenseId)));
+    }
+
+    public Set<UUID> findExpenseIdsWithReceipts(UUID ownerId) {
+        // Never selects the image column, so listing expenses stays cheap.
+        return db.read(c -> Set.copyOf(list(c, "select r.expense_id from team3_app.receipt_images r"
+                + " join team3_app.expenses e on e.expense_id = r.expense_id where e.owner_id = ?",
+                s -> s.setObject(1, ownerId), r -> r.getObject(1, UUID.class))));
     }
 
     private static void insertAmounts(Connection c, String table, UUID expenseId, List<Amount> amounts) throws SQLException {

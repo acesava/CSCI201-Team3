@@ -23,7 +23,7 @@ class JdbcApiFlowTest extends ApiFlowTest {
         try (Connection c = DriverManager.getConnection(url); Statement s = c.createStatement()) {
             s.execute("truncate team3_app.users, team3_app.sessions, team3_app.participants, team3_app.expenses, team3_app.expense_items,"
                     + " team3_app.item_allocations, team3_app.expense_payments, team3_app.expense_shares, team3_app.settlements,"
-                    + " team3_app.monthly_summaries, team3_app.usage_counters");
+                    + " team3_app.monthly_summaries, team3_app.usage_counters, team3_app.receipt_images");
         } catch (SQLException failure) {
             throw new IllegalStateException(failure);
         }

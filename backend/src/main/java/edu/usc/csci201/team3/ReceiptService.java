@@ -8,6 +8,7 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -23,9 +24,14 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
+import javax.imageio.ImageWriteParam;
+import javax.imageio.ImageWriter;
+import javax.imageio.stream.ImageOutputStream;
 import javax.imageio.stream.MemoryCacheImageInputStream;
+import javax.imageio.stream.MemoryCacheImageOutputStream;
 
 /**
  * Receipt scanning. Several OCR passes run on worker threads at once and the parser votes across them.
@@ -42,6 +48,8 @@ final class ReceiptService {
     static final int DAILY_SCAN_LIMIT = 20;
     static final int MAX_IMAGE_BYTES = 4 * 1024 * 1024;
     static final long MAX_PIXELS = 20_000_000L;
+    static final int MAX_STORED_EDGE = 1600;
+    private static final float STORED_JPEG_QUALITY = 0.8f;
     private static final int MAX_WORKING_EDGE = 2000;
     private static final int MAX_WORKING_PIXELS = 2_100_000;
     private static final int WORKERS = 3;
@@ -138,6 +146,39 @@ final class ReceiptService {
         } catch (IOException unreadable) {
             throw ApiException.badRequest("Upload a JPEG or PNG image");
         }
+    }
+
+    /** Stored receipts are a viewing copy: longest side at most 1600 px, JPEG, so responses stay far below Lambda's 6 MB. */
+    static byte[] toStoredJpeg(BufferedImage image) {
+        double scale = Math.min(1, (double) MAX_STORED_EDGE / Math.max(image.getWidth(), image.getHeight()));
+        int width = Math.max(1, (int) Math.round(image.getWidth() * scale));
+        int height = Math.max(1, (int) Math.round(image.getHeight() * scale));
+        // Always redraw onto opaque RGB: the JPEG writer rejects alpha and indexed PNGs.
+        BufferedImage rgb = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = rgb.createGraphics();
+        try {
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            g.drawImage(image, 0, 0, width, height, Color.WHITE, null);
+        } finally {
+            g.dispose();
+        }
+        ImageWriter writer = ImageIO.getImageWritersByFormatName("jpeg").next();
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try {
+            ImageWriteParam parameters = writer.getDefaultWriteParam();
+            parameters.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
+            parameters.setCompressionQuality(STORED_JPEG_QUALITY);
+            // The stream must be closed before reading the bytes, or the JPEG is truncated.
+            try (ImageOutputStream output = new MemoryCacheImageOutputStream(bytes)) {
+                writer.setOutput(output);
+                writer.write(null, new IIOImage(rgb, null, null), parameters);
+            }
+        } catch (IOException impossible) {
+            throw new IllegalStateException(impossible);
+        } finally {
+            writer.dispose();
+        }
+        return bytes.toByteArray();
     }
 
     private static double workingScale(int width, int height, int requestedScale) {

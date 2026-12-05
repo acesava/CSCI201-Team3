@@ -4,6 +4,7 @@ import edu.usc.csci201.team3.Models.CachedSummary;
 import edu.usc.csci201.team3.Models.Expense;
 import edu.usc.csci201.team3.Models.Participant;
 import edu.usc.csci201.team3.Models.Preferences;
+import edu.usc.csci201.team3.Models.ReceiptImage;
 import edu.usc.csci201.team3.Models.Settlement;
 import edu.usc.csci201.team3.Models.ShareRow;
 import edu.usc.csci201.team3.Models.User;
@@ -12,6 +13,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -46,7 +48,16 @@ interface Repository {
     Optional<Expense> findExpense(UUID expenseId);
     /** The owner's expenses dated in [from, toExclusive), newest first. */
     List<Expense> listExpenses(UUID ownerId, LocalDate from, LocalDate toExclusive);
+    /** Also deletes the expense's receipt image. */
     void deleteExpense(UUID expenseId);
+
+    // Receipt images (one per expense, deleted with the expense)
+    /** Inserts or replaces the expense's receipt image. */
+    void saveReceiptImage(UUID expenseId, ReceiptImage image);
+    Optional<ReceiptImage> findReceiptImage(UUID expenseId);
+    void deleteReceiptImage(UUID expenseId);
+    /** Ids of the owner's expenses that have a receipt image, without loading the images. */
+    Set<UUID> findExpenseIdsWithReceipts(UUID ownerId);
 
     // Settlements
     void saveSettlement(Settlement settlement);
