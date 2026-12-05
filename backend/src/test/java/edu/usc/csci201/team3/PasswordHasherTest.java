@@ -18,6 +18,13 @@ class PasswordHasherTest {
         assertNotEquals(hasher.hash("same password"), hasher.hash("same password"));
     }
 
+    @Test void productionDummyVerifierUsesTheRegistrationWorkFactor() {
+        var production = new PasswordHasher(PasswordHasher.PRODUCTION_ITERATIONS);
+        String dummy = PasswordHasher.PRODUCTION_DUMMY_HASH;
+        assertTrue(dummy.startsWith("pbkdf2_sha256$" + PasswordHasher.PRODUCTION_ITERATIONS + "$"));
+        assertTrue(production.verify("timing-equalizer", dummy));
+    }
+
     @Test void malformedHashesNeverVerify() {
         assertFalse(hasher.verify("x", null));
         assertFalse(hasher.verify("x", "plaintext"));

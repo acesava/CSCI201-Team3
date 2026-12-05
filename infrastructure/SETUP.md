@@ -48,7 +48,8 @@ The live health check verifies browser -> Java connectivity only.
 
 `bootstrap.sh` creates:
 
-- A Java 21 ARM64 Lambda named `csci201-team3-api`, 256 MB memory and 10-second timeout.
+- A Java 21 ARM64 Lambda named `csci201-team3-api`, 1,024 MB memory and a 25-second timeout.
+- The HTTP API allows 27 seconds for the Lambda integration, and the frontend waits up to 28 seconds for a response.
 - A log group with 7-day retention and an execution role restricted to writing those logs and updating the IP counter table.
 - A public HTTP API Gateway with a default route to Lambda and shared throttling.
 - A gateway permission scoped to this API/account and IAM-only access on any legacy Function URL.

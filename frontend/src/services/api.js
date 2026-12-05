@@ -1,5 +1,7 @@
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 
+export const API_TIMEOUT_MS = 28_000;
+
 export async function apiRequest(path, method = 'GET', body = null, token = null) {
     if (!API_BASE_URL) {
         throw new Error('Backend URL is not configured.');
@@ -19,7 +21,7 @@ export async function apiRequest(path, method = 'GET', body = null, token = null
             method,
             headers,
             body: body === null ? undefined : JSON.stringify(body),
-            signal: AbortSignal.timeout(15000)
+            signal: AbortSignal.timeout(API_TIMEOUT_MS)
         });
     } catch (cause) {
         throw new Error(cause.name === 'TimeoutError' || cause.name === 'AbortError'
