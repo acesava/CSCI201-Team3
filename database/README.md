@@ -1,7 +1,9 @@
 # Database work
 
 Supabase Postgres stores accounts, sessions, participants, expenses, settlements, monthly summaries, and usage quotas.
-For project `klxskdrnvslhqrwmuiuu`, apply [002_team3_app_schema.sql](migrations/002_team3_app_schema.sql) once as an administrator who can assume the existing `csci201_lambda_app` login role.
+The application schema comes from [002_team3_app_schema.sql](migrations/002_team3_app_schema.sql).
+For a new installation, run it once as an administrator who can assume the existing `csci201_lambda_app` login role.
+The [managed Supabase instructions](#first-installation-on-managed-supabase-postgresql-17) cover the team project's role configuration.
 This is a standalone migration that creates the private `team3_app` schema alongside the existing `public` tables and reporting views.
 The original `001_initial_schema.sql` is retained as historical SQL.
 Before switching any installation that used 001 for real application data, plan and verify a data transfer into `team3_app`.
@@ -34,6 +36,41 @@ POSTGRES_TEST_URL='jdbc:postgresql://127.0.0.1:55432/postgres?user=csci201_lambd
 ```
 
 These tests truncate the application tables between scenarios and require a local database.
+
+## First installation on managed Supabase PostgreSQL 17
+
+The team project already has migration 002 installed.
+For a fresh database with the same role configuration, the SQL Editor role `postgres` can administer `csci201_lambda_app` but its existing membership does not allow `SET ROLE`.
+Prepare one copy of migration 002 in the SQL Editor and make the two insertions below before running the complete transaction once.
+
+Immediately after `begin;`, add this guard and temporary membership.
+
+```sql
+do $precheck$
+begin
+    if current_user <> 'postgres' or exists (
+        select 1 from pg_auth_members where roleid='csci201_lambda_app'::regrole
+        and member='postgres'::regrole and grantor='postgres'::regrole
+    ) then raise exception 'Unexpected preexisting role membership'; end if;
+end;
+$precheck$;
+grant csci201_lambda_app to postgres with inherit false, set true granted by postgres;
+```
+
+Immediately before `commit;`, remove the membership granted by this transaction and check that the original membership still exists without `SET ROLE`.
+
+```sql
+reset role;
+revoke csci201_lambda_app from postgres granted by postgres;
+do $checks$
+begin
+    if current_user <> 'postgres' or pg_has_role(current_user,'csci201_lambda_app','SET')
+        or not pg_has_role(current_user,'csci201_lambda_app','MEMBER') then
+        raise exception 'Original role settings not restored';
+    end if;
+end;
+$checks$;
+```
 
 ## Scheduled database health check
 
