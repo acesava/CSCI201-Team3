@@ -10,10 +10,12 @@ import SplitExpense from './pages/SplitExpense';
 import ExpenseDetails from './pages/ExpenseDetails';
 import History from './pages/History';
 import Balances from './pages/Balances';
+import GuestPreviewBar from './components/GuestPreviewBar';
 import { getToken } from './services/auth';
 import { API_TIMEOUT_MS } from './services/api';
 
 const GUEST_PATHS = ['/', '/login', '/signup', '/health-check'];
+const PREVIEW_PATHS = ['/home', '/add-expense', '/split-expense', '/expense-details', '/history', '/balances'];
 
 function ProjectStarter() {
   const [status, setStatus] = useState('Not checked');
@@ -60,7 +62,7 @@ function ProjectStarter() {
   );
 }
 
-function App() {
+function Page() {
   const path = window.location.pathname;
   const loggedIn = Boolean(getToken());
 
@@ -114,6 +116,17 @@ function App() {
       }
       return <Login />;
   }
+}
+
+function App() {
+  // Without a token every app page runs on mock data, so say so on each one.
+  const preview = !getToken() && PREVIEW_PATHS.includes(window.location.pathname);
+  return (
+    <>
+      {preview && <GuestPreviewBar />}
+      <Page />
+    </>
+  );
 }
 
 createRoot(document.getElementById('root')).render(<App />);

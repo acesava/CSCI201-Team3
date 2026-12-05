@@ -180,7 +180,7 @@ function Login() {
                         </a>
 
                         <p className="guest-description">
-                            Explore Split Together without creating an account.
+                            Preview the app with sample data. Nothing you do as a guest is saved.
                         </p>
                     </div>
 

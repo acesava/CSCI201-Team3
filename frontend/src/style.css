@@ -3333,38 +3333,47 @@ d .profile-logout-button {
     background: #dce8d8;
 }
 
-.guest-banner {
+.guest-preview-bar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 20px;
-    padding: 20px 24px;
-    margin-bottom: 28px;
-    background: #e8f0e5;
-    border: 1px solid #d9dfd1;
-    border-radius: 12px;
+    gap: 8px 20px;
+    padding: 10px 24px;
+    background: #fff4d6;
+    border-bottom: 1px solid #e8d49a;
+    color: #5c4813;
+    font-size: 14px;
+}
+
+.guest-preview-bar p {
+    margin: 0;
+}
+
+.guest-preview-actions {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+.guest-preview-actions a {
     color: #174b3e;
-}
-
-.guest-banner p {
-    margin: 6px 0 0;
-    font-size: 14px;
-    color: #526258;
-}
-
-.guest-banner-button {
-    padding: 12px 18px;
-    background: #174b3e;
-    color: white;
-    border-radius: 8px;
-    text-decoration: none;
-    font-size: 14px;
     font-weight: 600;
+    text-decoration: none;
     white-space: nowrap;
 }
 
-.guest-banner-button:hover {
+.guest-preview-actions .guest-preview-primary {
+    padding: 6px 14px;
+    background: #174b3e;
+    color: white;
+    border-radius: 8px;
+}
+
+.guest-preview-actions .guest-preview-primary:hover {
     background: #24634f;
 }
 
