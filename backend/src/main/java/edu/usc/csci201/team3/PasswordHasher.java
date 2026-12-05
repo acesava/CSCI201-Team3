@@ -10,13 +10,16 @@ import javax.crypto.spec.PBEKeySpec;
 /** PBKDF2-HMAC-SHA256 with a per-password salt. Stored as pbkdf2_sha256$iterations$salt$hash. */
 final class PasswordHasher {
     static final int PRODUCTION_ITERATIONS = 150_000;
+    // Public dummy verifier for unknown accounts, precomputed to avoid a PBKDF2 call on cold startup.
+    static final String PRODUCTION_DUMMY_HASH = "pbkdf2_sha256$150000$dGVhbTMtZHVtbXktc2FsdA"
+            + "$U1OHzgxzO8/benhCmV9/nFJMI2NjBKoleMMhzUIiQbM";
     private static final SecureRandom RANDOM = new SecureRandom();
     private final int iterations;
     private final String dummyHash;
 
     PasswordHasher(int iterations) {
         this.iterations = iterations;
-        this.dummyHash = hash("timing-equalizer");
+        this.dummyHash = iterations == PRODUCTION_ITERATIONS ? PRODUCTION_DUMMY_HASH : hash("timing-equalizer");
     }
 
     String hash(String password) {

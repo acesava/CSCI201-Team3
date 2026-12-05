@@ -31,10 +31,18 @@ if [[ $(aws logs describe-log-groups --log-group-name-prefix "$LOG_GROUP" --quer
   aws logs create-log-group --log-group-name "$LOG_GROUP"
 fi
 aws logs put-retention-policy --log-group-name "$LOG_GROUP" --retention-in-days 7
-if ! aws lambda get-function --function-name "$FUNCTION" >/dev/null 2>&1; then
+LAMBDA_MEMORY_MB=1024
+LAMBDA_TIMEOUT_SECONDS=25
+if CURRENT_RUNTIME=$(aws lambda get-function --function-name "$FUNCTION" --query 'Configuration.[MemorySize,Timeout]' --output text 2>/dev/null); then
+  read -r CURRENT_MEMORY CURRENT_TIMEOUT <<< "$CURRENT_RUNTIME"
+  if [[ "$CURRENT_MEMORY" != "$LAMBDA_MEMORY_MB" || "$CURRENT_TIMEOUT" != "$LAMBDA_TIMEOUT_SECONDS" ]]; then
+    aws lambda update-function-configuration --function-name "$FUNCTION" --memory-size "$LAMBDA_MEMORY_MB" --timeout "$LAMBDA_TIMEOUT_SECONDS" >/dev/null
+    aws lambda wait function-updated --function-name "$FUNCTION"
+  fi
+else
   # IAM trust can take a few seconds to propagate. Retry only that specific failure.
   for ATTEMPT in 1 2 3 4 5 6; do
-    if aws lambda create-function --function-name "$FUNCTION" --runtime java21 --architectures arm64 --handler edu.usc.csci201.team3.Handler::handleRequest --role "arn:aws:iam::$ACCOUNT_ID:role/$EXEC_ROLE" --memory-size 256 --timeout 10 --zip-file fileb://backend/target/expense-api.jar > "$WORK_DIR/function.json" 2> "$WORK_DIR/error.txt"; then
+    if aws lambda create-function --function-name "$FUNCTION" --runtime java21 --architectures arm64 --handler edu.usc.csci201.team3.Handler::handleRequest --role "arn:aws:iam::$ACCOUNT_ID:role/$EXEC_ROLE" --memory-size "$LAMBDA_MEMORY_MB" --timeout "$LAMBDA_TIMEOUT_SECONDS" --zip-file fileb://backend/target/expense-api.jar > "$WORK_DIR/function.json" 2> "$WORK_DIR/error.txt"; then
       break
     fi
     if ! grep -q 'cannot be assumed by Lambda' "$WORK_DIR/error.txt" || [[ "$ATTEMPT" == 6 ]]; then cat "$WORK_DIR/error.txt" >&2; exit 1; fi

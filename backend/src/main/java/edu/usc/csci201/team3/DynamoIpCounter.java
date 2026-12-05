@@ -32,7 +32,7 @@ final class DynamoIpCounter implements IpRateLimiter.CounterStore {
                         .connectionTimeout(Duration.ofSeconds(2))
                         .socketTimeout(Duration.ofSeconds(3)))
                 .overrideConfiguration(ClientOverrideConfiguration.builder()
-                        // Leave time for first-call SDK/TLS setup on the 256 MB runtime.
+                        // Leave time for first-call SDK/TLS setup on a fresh runtime.
                         .apiCallTimeout(Duration.ofSeconds(5))
                         .retryPolicy(RetryPolicy.none()).build())
                 .build();

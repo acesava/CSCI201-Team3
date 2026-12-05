@@ -10,6 +10,9 @@ import json
 import boto3
 
 
+INTEGRATION_TIMEOUT_MS = 27_000
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--close-direct-url", action="store_true")
@@ -52,7 +55,7 @@ def main():
         raise SystemExit("Multiple matching integrations found; review the API.")
     integration = matches[0] if matches else gateway.create_integration(
         ApiId=api_id, IntegrationType="AWS_PROXY", IntegrationUri=function_arn,
-        PayloadFormatVersion="2.0", TimeoutInMillis=15000,
+        PayloadFormatVersion="2.0", TimeoutInMillis=INTEGRATION_TIMEOUT_MS,
     )
     target = "integrations/" + integration["IntegrationId"]
     routes = gateway.get_routes(ApiId=api_id).get("Items", [])
@@ -62,6 +65,9 @@ def main():
             raise SystemExit("Default route targets a different integration; review it.")
     else:
         gateway.create_route(ApiId=api_id, RouteKey="$default", Target=target)
+    if matches and integration.get("TimeoutInMillis") != INTEGRATION_TIMEOUT_MS:
+        gateway.update_integration(ApiId=api_id, IntegrationId=integration["IntegrationId"],
+                                   TimeoutInMillis=INTEGRATION_TIMEOUT_MS)
     limits = {"ThrottlingRateLimit": 5.0, "ThrottlingBurstLimit": 10,
               "DetailedMetricsEnabled": False}
     stages = gateway.get_stages(ApiId=api_id).get("Items", [])

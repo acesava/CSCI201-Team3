@@ -11,6 +11,7 @@ import ExpenseDetails from './pages/ExpenseDetails';
 import History from './pages/History';
 import Balances from './pages/Balances';
 import { getToken } from './services/auth';
+import { API_TIMEOUT_MS } from './services/api';
 
 const GUEST_PATHS = ['/', '/login', '/signup', '/health-check'];
 
@@ -25,7 +26,7 @@ function ProjectStarter() {
     }
     setChecking(true);
     try {
-      const response = await fetch(`${base}/health`, { signal: AbortSignal.timeout(15000) });
+      const response = await fetch(`${base}/health`, { signal: AbortSignal.timeout(API_TIMEOUT_MS) });
       if (response.status === 429) {
         const seconds = response.headers.get('retry-after') || 'a few';
         setStatus(`Too many requests. Wait ${seconds} seconds, then try again.`);
