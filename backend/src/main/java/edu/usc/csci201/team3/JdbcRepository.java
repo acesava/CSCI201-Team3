@@ -47,19 +47,19 @@ final class JdbcRepository implements Repository {
             "user_id, email, display_name, password_hash, expense_notifications, monthly_summary_email, currency, created_at";
 
     public Optional<User> findUserByEmail(String email) {
-        return db.read(c -> first(c, "select " + USER_COLUMNS + " from public.users where lower(email) = lower(?)",
+        return db.read(c -> first(c, "select " + USER_COLUMNS + " from team3_app.users where lower(email) = lower(?)",
                 s -> s.setString(1, email), JdbcRepository::user));
     }
 
     public Optional<User> findUserById(UUID userId) {
-        return db.read(c -> first(c, "select " + USER_COLUMNS + " from public.users where user_id = ?",
+        return db.read(c -> first(c, "select " + USER_COLUMNS + " from team3_app.users where user_id = ?",
                 s -> s.setObject(1, userId), JdbcRepository::user));
     }
 
     public void createUser(User user, Participant self) {
         db.transaction(c -> {
             try {
-                update(c, "insert into public.users (" + USER_COLUMNS + ") values (?, ?, ?, ?, ?, ?, ?, ?)", s -> {
+                update(c, "insert into team3_app.users (" + USER_COLUMNS + ") values (?, ?, ?, ?, ?, ?, ?, ?)", s -> {
                     s.setObject(1, user.id());
                     s.setString(2, user.email());
                     s.setString(3, user.displayName());
@@ -82,7 +82,7 @@ final class JdbcRepository implements Repository {
 
     public void updateProfile(UUID userId, String displayName, Preferences preferences) {
         db.transaction(c -> {
-            update(c, "update public.users set display_name = ?, expense_notifications = ?, monthly_summary_email = ?, currency = ? where user_id = ?", s -> {
+            update(c, "update team3_app.users set display_name = ?, expense_notifications = ?, monthly_summary_email = ?, currency = ? where user_id = ?", s -> {
                 s.setString(1, displayName);
                 s.setBoolean(2, preferences.expenseNotifications());
                 s.setBoolean(3, preferences.monthlySummaryEmail());
@@ -90,7 +90,7 @@ final class JdbcRepository implements Repository {
                 s.setObject(5, userId);
             });
             // The self participant's name is what texts to other participants show as the requester.
-            update(c, "update public.participants set display_name = ? where owner_id = ? and is_self", s -> {
+            update(c, "update team3_app.participants set display_name = ? where owner_id = ? and is_self", s -> {
                 s.setString(1, displayName);
                 s.setObject(2, userId);
             });
@@ -99,7 +99,7 @@ final class JdbcRepository implements Repository {
     }
 
     public void updatePassword(UUID userId, String passwordHash) {
-        db.read(c -> update(c, "update public.users set password_hash = ? where user_id = ?", s -> {
+        db.read(c -> update(c, "update team3_app.users set password_hash = ? where user_id = ?", s -> {
             s.setString(1, passwordHash);
             s.setObject(2, userId);
         }));
@@ -107,16 +107,16 @@ final class JdbcRepository implements Repository {
 
     public void deleteUser(UUID userId) {
         // Every owned table cascades from users.
-        db.read(c -> update(c, "delete from public.users where user_id = ?", s -> s.setObject(1, userId)));
+        db.read(c -> update(c, "delete from team3_app.users where user_id = ?", s -> s.setObject(1, userId)));
     }
 
     public void createSession(String tokenHash, UUID userId, Instant createdAt, Instant expiresAt) {
         db.transaction(c -> {
-            update(c, "delete from public.sessions where user_id = ? and expires_at <= ?", s -> {
+            update(c, "delete from team3_app.sessions where user_id = ? and expires_at <= ?", s -> {
                 s.setObject(1, userId);
                 s.setTimestamp(2, Timestamp.from(createdAt));
             });
-            update(c, "insert into public.sessions (token_hash, user_id, created_at, expires_at) values (?, ?, ?, ?)", s -> {
+            update(c, "insert into team3_app.sessions (token_hash, user_id, created_at, expires_at) values (?, ?, ?, ?)", s -> {
                 s.setString(1, tokenHash);
                 s.setObject(2, userId);
                 s.setTimestamp(3, Timestamp.from(createdAt));
@@ -127,18 +127,18 @@ final class JdbcRepository implements Repository {
     }
 
     public Optional<UUID> findSessionUser(String tokenHash, Instant now) {
-        return db.read(c -> first(c, "select user_id from public.sessions where token_hash = ? and expires_at > ?", s -> {
+        return db.read(c -> first(c, "select user_id from team3_app.sessions where token_hash = ? and expires_at > ?", s -> {
             s.setString(1, tokenHash);
             s.setTimestamp(2, Timestamp.from(now));
         }, r -> r.getObject(1, UUID.class)));
     }
 
     public void deleteSession(String tokenHash) {
-        db.read(c -> update(c, "delete from public.sessions where token_hash = ?", s -> s.setString(1, tokenHash)));
+        db.read(c -> update(c, "delete from team3_app.sessions where token_hash = ?", s -> s.setString(1, tokenHash)));
     }
 
     public void deleteSessionsForUser(UUID userId) {
-        db.read(c -> update(c, "delete from public.sessions where user_id = ?", s -> s.setObject(1, userId)));
+        db.read(c -> update(c, "delete from team3_app.sessions where user_id = ?", s -> s.setObject(1, userId)));
     }
 
     // ---- Participants ----
@@ -146,7 +146,7 @@ final class JdbcRepository implements Repository {
     private static final String PARTICIPANT_COLUMNS = "participant_id, owner_id, display_name, phone_e164, is_self, archived, created_at";
 
     public List<Participant> listParticipants(UUID ownerId) {
-        return db.read(c -> list(c, "select " + PARTICIPANT_COLUMNS + " from public.participants where owner_id = ?"
+        return db.read(c -> list(c, "select " + PARTICIPANT_COLUMNS + " from team3_app.participants where owner_id = ?"
                 + " order by is_self desc, created_at, participant_id", s -> s.setObject(1, ownerId), JdbcRepository::participant));
     }
 
@@ -156,21 +156,21 @@ final class JdbcRepository implements Repository {
 
     public boolean participantHasRecords(UUID participantId) {
         return db.read(c -> first(c, """
-                select exists (select 1 from public.expense_shares where participant_id = ?)
-                    or exists (select 1 from public.expense_payments where participant_id = ?)
-                    or exists (select 1 from public.item_allocations where participant_id = ?)
-                    or exists (select 1 from public.settlements where from_participant_id = ? or to_participant_id = ?)
+                select exists (select 1 from team3_app.expense_shares where participant_id = ?)
+                    or exists (select 1 from team3_app.expense_payments where participant_id = ?)
+                    or exists (select 1 from team3_app.item_allocations where participant_id = ?)
+                    or exists (select 1 from team3_app.settlements where from_participant_id = ? or to_participant_id = ?)
                 """, s -> {
             for (int i = 1; i <= 5; i++) s.setObject(i, participantId);
         }, r -> r.getBoolean(1)).orElse(false));
     }
 
     public void deleteParticipant(UUID participantId) {
-        db.read(c -> update(c, "delete from public.participants where participant_id = ?", s -> s.setObject(1, participantId)));
+        db.read(c -> update(c, "delete from team3_app.participants where participant_id = ?", s -> s.setObject(1, participantId)));
     }
 
     private static int upsertParticipant(Connection c, Participant p) throws SQLException {
-        return update(c, "insert into public.participants (" + PARTICIPANT_COLUMNS + ") values (?, ?, ?, ?, ?, ?, ?)"
+        return update(c, "insert into team3_app.participants (" + PARTICIPANT_COLUMNS + ") values (?, ?, ?, ?, ?, ?, ?)"
                 + " on conflict (participant_id) do update set display_name = excluded.display_name,"
                 + " phone_e164 = excluded.phone_e164, archived = excluded.archived", s -> {
             s.setObject(1, p.id());
@@ -190,7 +190,7 @@ final class JdbcRepository implements Repository {
 
     public void saveExpense(Expense e) {
         db.transaction(c -> {
-            update(c, "insert into public.expenses (" + EXPENSE_COLUMNS + ") values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            update(c, "insert into team3_app.expenses (" + EXPENSE_COLUMNS + ") values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
                     + """
                      on conflict (expense_id) do update set description = excluded.description, category = excluded.category,
                         expense_date = excluded.expense_date, amount_cents = excluded.amount_cents, tax_cents = excluded.tax_cents,
@@ -211,13 +211,13 @@ final class JdbcRepository implements Repository {
                 s.setTimestamp(12, Timestamp.from(e.createdAt()));
             });
             Binder byExpense = s -> s.setObject(1, e.id());
-            update(c, "delete from public.expense_items where expense_id = ?", byExpense);
-            update(c, "delete from public.expense_shares where expense_id = ?", byExpense);
-            update(c, "delete from public.expense_payments where expense_id = ?", byExpense);
+            update(c, "delete from team3_app.expense_items where expense_id = ?", byExpense);
+            update(c, "delete from team3_app.expense_shares where expense_id = ?", byExpense);
+            update(c, "delete from team3_app.expense_payments where expense_id = ?", byExpense);
             try (PreparedStatement items = c.prepareStatement(
-                    "insert into public.expense_items (item_id, expense_id, position, name, quantity, total_cents) values (?, ?, ?, ?, ?, ?)");
+                    "insert into team3_app.expense_items (item_id, expense_id, position, name, quantity, total_cents) values (?, ?, ?, ?, ?, ?)");
                  PreparedStatement allocations = c.prepareStatement(
-                    "insert into public.item_allocations (item_id, participant_id, amount_cents) values (?, ?, ?)")) {
+                    "insert into team3_app.item_allocations (item_id, participant_id, amount_cents) values (?, ?, ?)")) {
                 int position = 0;
                 for (Item item : e.items()) {
                     items.setObject(1, item.id());
@@ -244,12 +244,12 @@ final class JdbcRepository implements Repository {
     }
 
     public Optional<Expense> findExpense(UUID expenseId) {
-        return db.read(c -> loadExpenses(c, "select " + EXPENSE_COLUMNS + " from public.expenses where expense_id = ?",
+        return db.read(c -> loadExpenses(c, "select " + EXPENSE_COLUMNS + " from team3_app.expenses where expense_id = ?",
                 s -> s.setObject(1, expenseId)).stream().findFirst());
     }
 
     public List<Expense> listExpenses(UUID ownerId, LocalDate from, LocalDate toExclusive) {
-        return db.read(c -> loadExpenses(c, "select " + EXPENSE_COLUMNS + " from public.expenses"
+        return db.read(c -> loadExpenses(c, "select " + EXPENSE_COLUMNS + " from team3_app.expenses"
                 + " where owner_id = ? and expense_date >= ? and expense_date < ? order by expense_date desc, created_at desc", s -> {
             s.setObject(1, ownerId);
             s.setDate(2, Date.valueOf(from));
@@ -258,12 +258,12 @@ final class JdbcRepository implements Repository {
     }
 
     public void deleteExpense(UUID expenseId) {
-        db.read(c -> update(c, "delete from public.expenses where expense_id = ?", s -> s.setObject(1, expenseId)));
+        db.read(c -> update(c, "delete from team3_app.expenses where expense_id = ?", s -> s.setObject(1, expenseId)));
     }
 
     private static void insertAmounts(Connection c, String table, UUID expenseId, List<Amount> amounts) throws SQLException {
         try (PreparedStatement statement = c.prepareStatement(
-                "insert into public." + table + " (expense_id, participant_id, amount_cents) values (?, ?, ?)")) {
+                "insert into team3_app." + table + " (expense_id, participant_id, amount_cents) values (?, ?, ?)")) {
             for (Amount amount : amounts) {
                 statement.setObject(1, expenseId);
                 statement.setObject(2, amount.participantId());
@@ -284,14 +284,14 @@ final class JdbcRepository implements Repository {
         Binder byIds = s -> s.setArray(1, idArray);
 
         Map<UUID, List<Amount>> allocations = new HashMap<>();
-        list(c, "select a.item_id, a.participant_id, a.amount_cents from public.item_allocations a"
-                + " join public.expense_items i on i.item_id = a.item_id where i.expense_id = any(?)", byIds, r -> {
+        list(c, "select a.item_id, a.participant_id, a.amount_cents from team3_app.item_allocations a"
+                + " join team3_app.expense_items i on i.item_id = a.item_id where i.expense_id = any(?)", byIds, r -> {
             allocations.computeIfAbsent(r.getObject(1, UUID.class), k -> new ArrayList<>())
                     .add(new Amount(r.getObject(2, UUID.class), r.getLong(3)));
             return null;
         });
         Map<UUID, List<Item>> items = new HashMap<>();
-        list(c, "select item_id, expense_id, name, quantity, total_cents from public.expense_items"
+        list(c, "select item_id, expense_id, name, quantity, total_cents from team3_app.expense_items"
                 + " where expense_id = any(?) order by expense_id, position", byIds, r -> {
             UUID itemId = r.getObject(1, UUID.class);
             items.computeIfAbsent(r.getObject(2, UUID.class), k -> new ArrayList<>()).add(new Item(itemId, r.getString(3),
@@ -313,7 +313,7 @@ final class JdbcRepository implements Repository {
 
     private static Map<UUID, List<Amount>> amountsByExpense(Connection c, String table, Binder byIds) throws SQLException {
         Map<UUID, List<Amount>> result = new HashMap<>();
-        list(c, "select expense_id, participant_id, amount_cents from public." + table
+        list(c, "select expense_id, participant_id, amount_cents from team3_app." + table
                 + " where expense_id = any(?) order by expense_id, participant_id", byIds, r -> {
             result.computeIfAbsent(r.getObject(1, UUID.class), k -> new ArrayList<>())
                     .add(new Amount(r.getObject(2, UUID.class), r.getLong(3)));
@@ -328,7 +328,7 @@ final class JdbcRepository implements Repository {
             + " settled_on, method, note, status, created_at, confirmed_at";
 
     public void saveSettlement(Settlement s) {
-        db.read(c -> update(c, "insert into public.settlements (" + SETTLEMENT_COLUMNS + ") values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", p -> {
+        db.read(c -> update(c, "insert into team3_app.settlements (" + SETTLEMENT_COLUMNS + ") values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", p -> {
             p.setObject(1, s.id());
             p.setObject(2, s.ownerId());
             p.setObject(3, s.fromParticipantId());
@@ -344,17 +344,17 @@ final class JdbcRepository implements Repository {
     }
 
     public Optional<Settlement> findSettlement(UUID settlementId) {
-        return db.read(c -> first(c, "select " + SETTLEMENT_COLUMNS + " from public.settlements where settlement_id = ?",
+        return db.read(c -> first(c, "select " + SETTLEMENT_COLUMNS + " from team3_app.settlements where settlement_id = ?",
                 s -> s.setObject(1, settlementId), JdbcRepository::settlement));
     }
 
     public List<Settlement> listSettlements(UUID ownerId) {
-        return db.read(c -> list(c, "select " + SETTLEMENT_COLUMNS + " from public.settlements where owner_id = ? order by created_at desc",
+        return db.read(c -> list(c, "select " + SETTLEMENT_COLUMNS + " from team3_app.settlements where owner_id = ? order by created_at desc",
                 s -> s.setObject(1, ownerId), JdbcRepository::settlement));
     }
 
     public boolean updateSettlementStatus(UUID settlementId, String expectedStatus, String newStatus, Instant at) {
-        return db.read(c -> update(c, "update public.settlements set status = ?, confirmed_at = ? where settlement_id = ? and status = ?", s -> {
+        return db.read(c -> update(c, "update team3_app.settlements set status = ?, confirmed_at = ? where settlement_id = ? and status = ?", s -> {
             s.setString(1, newStatus);
             s.setTimestamp(2, "confirmed".equals(newStatus) ? Timestamp.from(at) : null);
             s.setObject(3, settlementId);
@@ -363,7 +363,7 @@ final class JdbcRepository implements Repository {
     }
 
     public void deleteSettlement(UUID settlementId) {
-        db.read(c -> update(c, "delete from public.settlements where settlement_id = ?", s -> s.setObject(1, settlementId)));
+        db.read(c -> update(c, "delete from team3_app.settlements where settlement_id = ?", s -> s.setObject(1, settlementId)));
     }
 
     // ---- Summaries and quotas ----
@@ -371,9 +371,9 @@ final class JdbcRepository implements Repository {
     public List<ShareRow> findMonthlyShares(UUID userId, YearMonth month) {
         return db.read(c -> list(c, """
                 select e.expense_date, e.category, s.amount_cents
-                from public.expense_shares s
-                join public.participants p on p.participant_id = s.participant_id
-                join public.expenses e on e.expense_id = s.expense_id
+                from team3_app.expense_shares s
+                join team3_app.participants p on p.participant_id = s.participant_id
+                join team3_app.expenses e on e.expense_id = s.expense_id
                 where e.owner_id = ? and p.is_self and e.expense_date >= ? and e.expense_date < ?
                 """, s -> {
             s.setObject(1, userId);
@@ -383,7 +383,7 @@ final class JdbcRepository implements Repository {
     }
 
     public Optional<CachedSummary> findSummary(UUID userId, YearMonth month) {
-        return db.read(c -> first(c, "select stats_fingerprint, summary, created_at from public.monthly_summaries where user_id = ? and month = ?", s -> {
+        return db.read(c -> first(c, "select stats_fingerprint, summary, created_at from team3_app.monthly_summaries where user_id = ? and month = ?", s -> {
             s.setObject(1, userId);
             s.setDate(2, Date.valueOf(month.atDay(1)));
         }, r -> new CachedSummary(r.getString(1), r.getString(2), r.getTimestamp(3).toInstant())));
@@ -391,7 +391,7 @@ final class JdbcRepository implements Repository {
 
     public void saveSummary(UUID userId, YearMonth month, String fingerprint, String summary, Instant at) {
         db.read(c -> update(c, """
-                insert into public.monthly_summaries (summary_id, user_id, month, stats_fingerprint, summary, created_at)
+                insert into team3_app.monthly_summaries (summary_id, user_id, month, stats_fingerprint, summary, created_at)
                 values (?, ?, ?, ?, ?, ?)
                 on conflict (user_id, month) do update set stats_fingerprint = excluded.stats_fingerprint,
                     summary = excluded.summary, created_at = excluded.created_at
@@ -408,9 +408,9 @@ final class JdbcRepository implements Repository {
     public boolean consumeQuota(UUID userId, String operation, LocalDate day, int dailyLimit) {
         // The conditional upsert is atomic, so concurrent Lambdas cannot overspend the allowance.
         return db.read(c -> first(c, """
-                insert into public.usage_counters (user_id, operation, day, used) values (?, ?, ?, 1)
-                on conflict (user_id, operation, day) do update set used = public.usage_counters.used + 1
-                where public.usage_counters.used < ?
+                insert into team3_app.usage_counters (user_id, operation, day, used) values (?, ?, ?, 1)
+                on conflict (user_id, operation, day) do update set used = team3_app.usage_counters.used + 1
+                where team3_app.usage_counters.used < ?
                 returning used
                 """, s -> {
             s.setObject(1, userId);

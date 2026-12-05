@@ -10,7 +10,7 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 /**
  * Optional integration test: every ApiFlowTest scenario against a disposable local Postgres
  * with database/migrations applied. Example:
- * POSTGRES_TEST_URL=jdbc:postgresql://127.0.0.1:55432/postgres?user=postgres ./mvnw verify
+ * POSTGRES_TEST_URL=jdbc:postgresql://127.0.0.1:55432/postgres?user=csci201_lambda_app ./mvnw verify
  */
 @EnabledIfEnvironmentVariable(named = "POSTGRES_TEST_URL", matches = ".+")
 class JdbcApiFlowTest extends ApiFlowTest {
@@ -18,12 +18,12 @@ class JdbcApiFlowTest extends ApiFlowTest {
         String url = System.getenv("POSTGRES_TEST_URL");
         String host = URI.create(url.substring("jdbc:".length())).getHost();
         if (!"127.0.0.1".equals(host) && !"localhost".equals(host)) {
-            throw new IllegalStateException("This test truncates every table; it must only use a local disposable database");
+            throw new IllegalStateException("This test truncates the application tables; it must only use a local disposable database");
         }
         try (Connection c = DriverManager.getConnection(url); Statement s = c.createStatement()) {
-            s.execute("truncate public.users, public.sessions, public.participants, public.expenses, public.expense_items,"
-                    + " public.item_allocations, public.expense_payments, public.expense_shares, public.settlements,"
-                    + " public.monthly_summaries, public.usage_counters");
+            s.execute("truncate team3_app.users, team3_app.sessions, team3_app.participants, team3_app.expenses, team3_app.expense_items,"
+                    + " team3_app.item_allocations, team3_app.expense_payments, team3_app.expense_shares, team3_app.settlements,"
+                    + " team3_app.monthly_summaries, team3_app.usage_counters");
         } catch (SQLException failure) {
             throw new IllegalStateException(failure);
         }
