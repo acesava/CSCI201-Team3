@@ -118,7 +118,7 @@ An empty current month never returns an older cached summary.
 The card rechecks on mount, window focus, or **Refresh**, including when returning from an expense screen.
 The demo expense screens currently store changes in browser session storage, so those changes do not affect the backend summary.
 If Gemini is unavailable or times out, `available` is false but calculated `stats` remain available.
-No database migration or new dependency is required beyond the existing initial schema and backend configuration below.
+The summary uses the [application schema](../database/README.md) and backend configuration below.
 
 Focused offline tests, from the repository root:
 
@@ -134,7 +134,7 @@ These tests fake Gemini and make no live Gemini requests.
 | Variable | Purpose |
 | --- | --- |
 | `DATABASE_URL` | `jdbc:postgresql://<supabase pooler host>:6543/postgres?sslmode=require` |
-| `DATABASE_USER`, `DATABASE_PASSWORD` | Supabase database credentials (the table owner role) |
+| `DATABASE_USER`, `DATABASE_PASSWORD` | Supabase pooler credentials for the `csci201_lambda_app` table owner |
 | `GEMINI_API_KEY`, optional `GEMINI_MODEL` | AI summaries; default model `gemini-2.5-flash` |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER` | Text messages |
 | `TESSDATA_PREFIX` | Folder containing `eng.traineddata`; defaults to `/opt/tessdata` |

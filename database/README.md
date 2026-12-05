@@ -1,7 +1,11 @@
 # Database work
 
 Supabase Postgres stores accounts, sessions, participants, expenses, settlements, monthly summaries, and usage quotas.
-The schema is in `migrations/001_initial_schema.sql`; run it once in the Supabase SQL Editor for project `klxskdrnvslhqrwmuiuu`.
+For project `klxskdrnvslhqrwmuiuu`, apply [002_team3_app_schema.sql](migrations/002_team3_app_schema.sql) once as an administrator who can assume the existing `csci201_lambda_app` login role.
+This is a standalone migration that creates the private `team3_app` schema alongside the existing `public` tables and reporting views.
+The original `001_initial_schema.sql` is retained as historical SQL.
+Before switching any installation that used 001 for real application data, plan and verify a data transfer into `team3_app`.
+Keep `team3_app` outside the schemas exposed by the Supabase Data API.
 The Java API is the only client: it authenticates users, enforces ownership, and owns all writes.
 
 Only the account holder has a login.
@@ -10,13 +14,26 @@ Every owned table cascades from `users`, so deleting an account deletes its data
 All money is stored as integer cents, and expense writes happen in one transaction so totals, items, shares, and payments stay consistent.
 
 RLS is enabled with no policies, and `anon`/`authenticated` grants are revoked, so the public Supabase API cannot read these tables.
-The backend connects as the table owner, which bypasses RLS.
+The backend connects through the Supabase pooler as `csci201_lambda_app`, the owner of the new application tables.
 Keep database credentials only in Lambda configuration; never in `VITE_*`, the React bundle, or Git.
 Java threads do not replace database transactions across separate Lambda instances; quota counters and settlement confirmation use atomic SQL for that reason.
 
-To test the schema and the Java queries locally, apply the migration to a disposable local Postgres, create empty `anon` and `authenticated` roles first, and run:
-`POSTGRES_TEST_URL='jdbc:postgresql://127.0.0.1:55432/postgres?user=postgres' ./backend/mvnw -f backend/pom.xml -Dtest=JdbcApiFlowTest test`.
-That test truncates every table, so it refuses to run against anything except localhost.
+For a disposable local PostgreSQL instance, create these roles as the local administrator before applying 002.
+
+```sql
+create role anon;
+create role authenticated;
+create role service_role;
+create role csci201_lambda_app login noinherit;
+```
+
+From the repository root, run the JDBC tests against that disposable database.
+
+```sh
+POSTGRES_TEST_URL='jdbc:postgresql://127.0.0.1:55432/postgres?user=csci201_lambda_app' ./backend/mvnw -f backend/pom.xml -Dtest=JdbcApiFlowTest test
+```
+
+These tests truncate the application tables between scenarios and require a local database.
 
 ## Scheduled database health check
 
