@@ -6,13 +6,15 @@ import { createContext, SourceTextModule } from 'node:vm';
 // Run the real Vite modules with a fake browser and fetch, without adding dependencies.
 async function service(fetch, token = 'test-token') {
   let storedToken = token;
+  const session = new Map([['expenseDraft', 'test-draft']]);
   const context = createContext({
     fetch, AbortSignal, Date, Error,
     localStorage: {
       getItem: () => storedToken,
       setItem: (key, value) => { storedToken = value; },
       removeItem: () => { storedToken = null; }
-    }
+    },
+    sessionStorage: { removeItem: key => session.delete(key) }
   });
   const modules = {};
   for (const name of ['api', 'auth', 'insights']) {
@@ -23,7 +25,11 @@ async function service(fetch, token = 'test-token') {
     await modules[name].link(specifier => modules[specifier.replace('./', '')]);
     await modules[name].evaluate();
   }
-  return { getMonthlyInsights: modules.insights.namespace.getMonthlyInsights, token: () => storedToken };
+  return {
+    getMonthlyInsights: modules.insights.namespace.getMonthlyInsights,
+    token: () => storedToken,
+    hasExpenseDraft: () => session.has('expenseDraft')
+  };
 }
 
 test('uses the authenticated session and preserves calculated decimal strings', async () => {
@@ -47,6 +53,7 @@ test('clears an expired session after a 401', async () => {
   const api = await service(async () => Response.json({ error: 'Session expired' }, { status: 401 }));
   await assert.rejects(api.getMonthlyInsights(), error => error.status === 401);
   assert.equal(api.token(), null);
+  assert.equal(api.hasExpenseDraft(), false);
 });
 
 test('handles an API Gateway 429 with Retry-After even without JSON', async () => {

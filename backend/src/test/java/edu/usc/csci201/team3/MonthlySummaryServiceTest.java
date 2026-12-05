@@ -61,6 +61,28 @@ class MonthlySummaryServiceTest {
         assertEquals(true, service.summarize(USER, null).get("available"));
     }
 
+    @Test void removesCurrencySymbolsFromPercentagesInNewAndCachedSummaries() {
+        var repo = repository(1500, 1000L);
+        String raw = "Your share was $15.00. Dining was $100% of spending, and the change was $ 50.0%.";
+        String expected = "Your share was $15.00. Dining was 100% of spending, and the change was 50.0%.";
+        AtomicInteger calls = new AtomicInteger();
+        var service = new MonthlySummaryService(repo, prompt -> {
+            calls.incrementAndGet();
+            return raw;
+        }, CLOCK);
+        assertEquals(expected, service.summarize(USER, null).get("summary"));
+
+        YearMonth month = YearMonth.now(CLOCK);
+        var cached = repo.findSummary(USER.id(), month).orElseThrow();
+        assertEquals(expected, cached.summary());
+        repo.saveSummary(USER.id(), month, cached.fingerprint(), raw, cached.createdAt());
+
+        var response = service.summarize(USER, null);
+        assertEquals(expected, response.get("summary"));
+        assertEquals(cached.createdAt().toString(), response.get("generatedAt"));
+        assertEquals(1, calls.get(), "Reading an older summary must not trigger generation");
+    }
+
     @Test void quotaExhaustionStillReturnsStatisticsAndCachedSummariesDoNotUseQuota() {
         var repo = repository(1500, 1000L);
         AtomicInteger calls = new AtomicInteger();
