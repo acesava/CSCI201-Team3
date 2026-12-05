@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import Sidebar from '../components/Sidebar';
 import { YOU, createExpense } from '../services/expenses';
+import ProfileAvatar from '../components/ProfileAvatar';
 
 export default function SplitExpense() {
     const [expenseDraft] = useState(() => {
@@ -221,13 +222,7 @@ export default function SplitExpense() {
                                 <path d="M10 21h4" />
                             </svg>
                         </button>
-
-                        <a
-                            href="/profile"
-                            className="profile-avatar-small home-avatar-link"
-                        >
-                            JD
-                        </a>
+                        <ProfileAvatar />
                     </div>
                 </div>
 

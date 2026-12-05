@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import Sidebar from '../components/Sidebar';
 import { getExpenses } from '../services/expenses';
+import ProfileAvatar from '../components/ProfileAvatar';
 
 export default function History() {
     const [expenses, setExpenses] = useState([]);
@@ -151,13 +152,7 @@ export default function History() {
                                 <path d="M10 21h4" />
                             </svg>
                         </button>
-
-                        <a
-                            href="/profile"
-                            className="profile-avatar-small home-avatar-link"
-                        >
-                            JD
-                        </a>
+                        <ProfileAvatar />
                     </div>
                 </div>
 

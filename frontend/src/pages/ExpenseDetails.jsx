@@ -7,6 +7,7 @@ import {
     deleteExpense,
     markParticipantPaid
 } from '../services/expenses';
+import ProfileAvatar from '../components/ProfileAvatar';
 
 export default function ExpenseDetails() {
     const searchParams = new URLSearchParams(
@@ -211,13 +212,7 @@ export default function ExpenseDetails() {
                                 <path d="M10 21h4" />
                             </svg>
                         </button>
-
-                        <a
-                            href="/profile"
-                            className="profile-avatar-small home-avatar-link"
-                        >
-                            JD
-                        </a>
+                        <ProfileAvatar />
                     </div>
                 </div>
 

@@ -259,6 +259,20 @@ function Signup() {
                         </a>
                     </p>
 
+                    <div className="guest-section">
+                        <div className="guest-divider">
+                            <span>or</span>
+                        </div>
+
+                        <a href="/home" className="guest-button">
+                            Continue as Guest
+                        </a>
+
+                        <p className="guest-description">
+                            Explore Split Together without creating an account.
+                        </p>
+                    </div>
+
                     {message && (
                         <p className="login-message" role="status">
                             {message}

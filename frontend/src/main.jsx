@@ -82,6 +82,11 @@ function App() {
       return <ProjectStarter />;
 
     case '/profile':
+      if (!loggedIn) {
+        window.location.replace('/login');
+        return null;
+      }
+
       return <Profile />;
 
     case '/home':
@@ -92,13 +97,13 @@ function App() {
 
     case '/split-expense':
       return <SplitExpense />;
-    
+
     case '/expense-details':
       return <ExpenseDetails />;
-    
+
     case '/history':
-      return<History />
-    
+      return <History />
+
     case '/balances':
       return <Balances />
 

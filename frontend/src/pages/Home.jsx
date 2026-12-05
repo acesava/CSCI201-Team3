@@ -3,9 +3,14 @@ import Sidebar from '../components/Sidebar';
 import MonthlySpendingInsights from '../components/MonthlySpendingInsights';
 import { getBalanceSummary, getExpenses, isPreview } from '../services/expenses';
 import { getCurrentUser } from '../services/auth';
+import ProfileAvatar from '../components/ProfileAvatar';
 
 function Home() {
-    const [displayName, setDisplayName] = useState(isPreview() ? 'Jane Doe' : '');
+    const isGuest = isPreview();
+
+    const [displayName, setDisplayName] = useState(
+        isGuest ? 'Guest' : ''
+    );
     const [expenses, setExpenses] = useState([]);
     const [summary, setSummary] = useState({ totalYouOwe: 0, totalYouAreOwed: 0 });
     const [loadError, setLoadError] = useState('');
@@ -21,7 +26,7 @@ function Home() {
         if (!isPreview()) {
             getCurrentUser()
                 .then(user => user && setDisplayName(user.displayName))
-                .catch(() => {});
+                .catch(() => { });
         }
     }, []);
 
@@ -51,11 +56,30 @@ function Home() {
             <Sidebar />
 
             <main className="home-content">
+                {isGuest && (
+                    <div className="guest-banner">
+                        <div>
+                            <strong>You're exploring as a guest!</strong>
+                            <p>
+                                Try Split Together with sample data.
+                                Create an account to save your own expenses.
+                            </p>
+                        </div>
+
+                        <a href="/signup" className="guest-banner-button">
+                            Create Account
+                        </a>
+                    </div>
+                )}
                 {loadError && <p className="page-error" role="alert">{loadError}</p>}
                 <div className="home-header">
                     <div>
                         <h1>Home</h1>
-                        <p>Welcome back to Split Together! Here is what you've missed: </p>
+                        <p>
+                            {isGuest
+                                ? "Welcome to Split Together! Take a look around."
+                                : "Welcome back to Split Together! Here is what you've missed:"}
+                        </p>
                     </div>
 
                     <div className="profile-header-actions">
@@ -79,13 +103,7 @@ function Home() {
                             </svg>
                         </button>
 
-                        <a
-                            href="/profile"
-                            className="profile-avatar-small home-avatar-link"
-                            aria-label="View profile"
-                        >
-                            {initials}
-                        </a>
+                        <ProfileAvatar />
                     </div>
                 </div>
                 <section className="home-financial-summary">

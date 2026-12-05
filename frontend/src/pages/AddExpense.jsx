@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react'; import Sidebar from '../components/Sidebar';
 import { scanReceipt } from '../services/receipts';
 import { YOU, addParticipant, getParticipants } from '../services/expenses';
+import ProfileAvatar from '../components/ProfileAvatar';
 
 function AddExpense() {
     const [savedDraft] = useState(() => {
@@ -330,13 +331,7 @@ function AddExpense() {
                             </svg>
                         </button>
 
-                        <a
-                            href="/profile"
-                            className="profile-avatar-small home-avatar-link"
-                            aria-label="View profile"
-                        >
-                            JD
-                        </a>
+                        <ProfileAvatar />
                     </div>
                 </div>
                 <div className="expense-entry-options">

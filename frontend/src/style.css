@@ -3247,3 +3247,123 @@ d .profile-logout-button {
   color: #9b2c2c;
   font-size: 14px;
 }
+
+/* Guest Access */
+
+.guest-section {
+    margin-top: 20px;
+    text-align: center;
+}
+
+.guest-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+    color: #888;
+    font-size: 13px;
+}
+
+.guest-divider::before,
+.guest-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: #ddd;
+}
+
+.guest-button {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+    border: 1.5px solid #28634a;
+    border-radius: 8px;
+    color: #28634a;
+    background: transparent;
+    text-decoration: none;
+    font-weight: 600;
+    transition: background 0.2s ease;
+}
+
+.guest-button:hover {
+    background: #edf5ef;
+}
+
+.guest-description {
+    margin-top: 10px;
+    font-size: 12px;
+    color: #777;
+    line-height: 1.5;
+}
+
+/* Guest Mode */
+
+.sidebar-guest-actions {
+    margin-top: 32px;
+    padding-top: 20px;
+    border-top: 1px solid #d9dfd1;
+}
+
+.guest-mode-label {
+    display: block;
+    padding: 0 16px;
+    margin-bottom: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #526258;
+}
+
+.exit-guest-button {
+    width: 100%;
+    padding: 12px;
+    margin-top: 12px;
+    border: 1px solid #174b3e;
+    border-radius: 8px;
+    background: transparent;
+    color: #174b3e;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.exit-guest-button:hover {
+    background: #dce8d8;
+}
+
+.guest-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 20px;
+    padding: 20px 24px;
+    margin-bottom: 28px;
+    background: #e8f0e5;
+    border: 1px solid #d9dfd1;
+    border-radius: 12px;
+    color: #174b3e;
+}
+
+.guest-banner p {
+    margin: 6px 0 0;
+    font-size: 14px;
+    color: #526258;
+}
+
+.guest-banner-button {
+    padding: 12px 18px;
+    background: #174b3e;
+    color: white;
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.guest-banner-button:hover {
+    background: #24634f;
+}

@@ -1,7 +1,16 @@
 import React from 'react';
+import { getToken } from '../services/auth';
+import { resetMockExpenses } from '../services/mockExpenses';
 
 function Sidebar() {
     const pathname = window.location.pathname;
+    const isGuest = !getToken();
+
+    function handleExitGuest() {
+        resetMockExpenses();
+        sessionStorage.removeItem('expenseDraft');
+        window.location.replace('/login');
+    }
 
     const currentPath =
         pathname === '/split-expense'
@@ -73,32 +82,57 @@ function Sidebar() {
             </div>
 
             <nav className="sidebar-nav" aria-label="Main navigation">
-                {navigation.map((item) => (
-                    <a
-                        key={item.path}
-                        href={item.path}
-                        className={`sidebar-link ${currentPath === item.path ? 'active' : ''
-                            }`}
-                        aria-current={
-                            currentPath === item.path ? 'page' : undefined
-                        }
-                    >
-                        <svg
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.8"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            aria-hidden="true"
+                {navigation
+                    .filter(item => !isGuest || item.path !== '/profile')
+                    .map((item) => (
+                        <a
+                            key={item.path}
+                            href={item.path}
+                            className={`sidebar-link ${currentPath === item.path ? 'active' : ''
+                                }`}
+                            aria-current={
+                                currentPath === item.path ? 'page' : undefined
+                            }
                         >
-                            {renderIcon(item.icon)}
-                        </svg>
+                            <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.8"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                            >
+                                {renderIcon(item.icon)}
+                            </svg>
 
-                        <span>{item.name}</span>
-                    </a>
-                ))}
+                            <span>{item.name}</span>
+                        </a>
+                    ))}
             </nav>
+            {isGuest && (
+                <div className="sidebar-guest-actions">
+                    <span className="guest-mode-label">
+                        Guest Mode
+                    </span>
+
+                    <a href="/login" className="sidebar-link">
+                        Log In
+                    </a>
+
+                    <a href="/signup" className="sidebar-link">
+                        Create Account
+                    </a>
+
+                    <button
+                        type="button"
+                        className="exit-guest-button"
+                        onClick={handleExitGuest}
+                    >
+                        Exit Guest Mode
+                    </button>
+                </div>
+            )}
         </aside>
     );
 }

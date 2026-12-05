@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Sidebar from '../components/Sidebar';
 import { getBalanceSummary, settleBalance } from '../services/expenses';
+import ProfileAvatar from '../components/ProfileAvatar';
 
 
 function BalanceRow({ person, type, formatCurrency, onSettle }) {
@@ -149,13 +150,7 @@ export default function Balances() {
                                 <path d="M10 21h4" />
                             </svg>
                         </button>
-
-                        <a
-                            href="/profile"
-                            className="profile-avatar-small home-avatar-link"
-                        >
-                            JD
-                        </a>
+                        <ProfileAvatar />
                     </div>
                 </div>
 
