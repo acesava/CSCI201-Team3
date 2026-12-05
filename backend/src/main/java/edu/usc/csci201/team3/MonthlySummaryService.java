@@ -43,7 +43,12 @@ final class MonthlySummaryService {
     }
 
     Map<String, Object> summarize(User user, String monthParam) {
-        YearMonth month = monthParam == null ? YearMonth.now(clock.withZone(ZoneOffset.UTC)) : ExpenseService.parseMonth(monthParam);
+        YearMonth currentMonth = YearMonth.now(clock.withZone(ZoneOffset.UTC));
+        YearMonth month = switch (monthParam) {
+            case null -> currentMonth;
+            case "previous" -> currentMonth.minusMonths(1);
+            default -> ExpenseService.parseMonth(monthParam);
+        };
         SpendingStats stats = loadStats(user, month);
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("month", month.toString());

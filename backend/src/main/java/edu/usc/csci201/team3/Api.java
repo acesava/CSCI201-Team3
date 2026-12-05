@@ -16,6 +16,7 @@ final class Api {
     private final ExpenseService expenses;
     private final ReceiptService receipts;
     private final MonthlySummaryService summaries;
+    private final SpendingForecastService forecasts;
 
     Api(Repository repo, PasswordHasher hasher, ReceiptService.OcrEngine ocr, SummaryWriter writer, SmsSender sms, Clock clock) {
         this.auth = new AuthService(repo, hasher, clock);
@@ -23,6 +24,7 @@ final class Api {
         this.expenses = new ExpenseService(repo, participants, new NotificationService(repo, sms, clock), clock);
         this.receipts = new ReceiptService(ocr, repo, clock);
         this.summaries = new MonthlySummaryService(repo, writer, clock);
+        this.forecasts = new SpendingForecastService(repo, clock);
     }
 
     /** Built lazily so /health keeps working even when database settings are missing. */
@@ -97,6 +99,7 @@ final class Api {
         // Receipts and AI summary
         if (req.match("POST", "/receipts/scan") != null) return ok(receipts.scan(user, body(req)));
         if (req.match("GET", "/summaries/monthly") != null) return ok(summaries.summarize(user, req.queryParam("month")));
+        if (req.match("GET", "/summaries/forecast") != null) return ok(forecasts.forecast(user));
 
         throw new ApiException(404, "Route not found");
     }

@@ -57,7 +57,10 @@ interface Repository {
     void deleteSettlement(UUID settlementId);
 
     // Monthly summaries and quotas
-    List<ShareRow> findMonthlyShares(UUID userId, YearMonth month);
+    default List<ShareRow> findMonthlyShares(UUID userId, YearMonth month) {
+        return findSharesBetween(userId, month.atDay(1), month.plusMonths(1).atDay(1));
+    }
+    List<ShareRow> findSharesBetween(UUID userId, LocalDate from, LocalDate toExclusive);
     Optional<CachedSummary> findSummary(UUID userId, YearMonth month);
     void saveSummary(UUID userId, YearMonth month, String fingerprint, String summary, Instant at);
     /** Atomically uses one unit of today's allowance; false when the limit is reached. */

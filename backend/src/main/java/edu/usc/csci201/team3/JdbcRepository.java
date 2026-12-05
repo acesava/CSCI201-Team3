@@ -368,7 +368,7 @@ final class JdbcRepository implements Repository {
 
     // ---- Summaries and quotas ----
 
-    public List<ShareRow> findMonthlyShares(UUID userId, YearMonth month) {
+    public List<ShareRow> findSharesBetween(UUID userId, LocalDate from, LocalDate toExclusive) {
         return db.read(c -> list(c, """
                 select e.expense_date, e.category, s.amount_cents
                 from team3_app.expense_shares s
@@ -377,8 +377,8 @@ final class JdbcRepository implements Repository {
                 where e.owner_id = ? and p.is_self and e.expense_date >= ? and e.expense_date < ?
                 """, s -> {
             s.setObject(1, userId);
-            s.setDate(2, Date.valueOf(month.atDay(1)));
-            s.setDate(3, Date.valueOf(month.plusMonths(1).atDay(1)));
+            s.setDate(2, Date.valueOf(from));
+            s.setDate(3, Date.valueOf(toExclusive));
         }, r -> new ShareRow(r.getDate(1).toLocalDate(), r.getString(2), r.getLong(3))));
     }
 

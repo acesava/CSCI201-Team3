@@ -1068,6 +1068,53 @@ d .profile-logout-button {
   margin: 0 0 20px;
 }
 
+@media (max-width: 850px) {
+  .home-insights-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .home-page {
+    flex-direction: column;
+  }
+
+  .home-page > .sidebar {
+    width: 100%;
+    min-height: 0;
+    padding: 16px;
+    border-right: 0;
+    border-bottom: 1px solid #d9dfd1;
+  }
+
+  .home-page .sidebar-brand {
+    margin-bottom: 12px;
+  }
+
+  .home-page .sidebar-nav {
+    flex-flow: row wrap;
+    gap: 4px;
+  }
+
+  .home-page .sidebar-link {
+    padding: 8px;
+    font-size: 14px;
+  }
+
+  .home-content {
+    padding: 24px 16px;
+  }
+
+  .home-financial-summary .financial-summary-item {
+    padding-inline: 4px;
+  }
+
+  .home-financial-summary .financial-summary-item p {
+    font-size: 20px;
+    overflow-wrap: anywhere;
+  }
+}
+
 /* Add Expense Page */
 
 .expense-page {

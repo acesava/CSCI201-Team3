@@ -101,23 +101,30 @@ The app never moves money; these are records of payments made with Venmo, Zelle,
 | --- | --- | --- | --- |
 | POST | `/receipts/scan` | `imageBase64` (JPEG or PNG, data URL allowed, 4 MB max) | draft: `merchant`, `totalCents`, `subtotalCents`, `taxCents`, `tipCents`, `date`, `category`, `items` |
 | GET | `/summaries/monthly?month=YYYY-MM` | none | `available`, `summary`, `stats`, `comparisonAvailable`, or a `message` explaining why it is unavailable |
+| GET | `/summaries/forecast` | none | `month`, `asOf`, `spentToDate`, `historicalMonths`, `remainingDays`, `available` and either `estimatedTotal` or a `message` |
 
 A scan returns a draft for the user to review; nothing is saved until they create the expense.
 A `422` means the receipt was unreadable; a `503` means scanning is down; show manual entry in both cases.
 Each account can scan 20 receipts and generate 10 new summaries per UTC day; an unchanged month reuses the stored summary.
 Only aggregated statistics are sent to Gemini, never names, descriptions, or phone numbers.
 
-The Home dashboard's **Monthly Spending Insights** card uses the existing monthly summary route.
+The Home dashboard's **Monthly Spending Insights** card uses `month=previous` to select the last completed UTC calendar month.
 Omitting `month` selects the current UTC calendar month; comparison uses the preceding calendar month.
 Statistics include only the account holder's assigned `expense_shares`, regardless of who paid upfront.
 Java computes totals, category percentages, and changes with `BigDecimal`; decimal amounts in `stats` remain strings.
 If the previous month has no shares, comparison fields are omitted; if its total is zero, the dollar change is returned but `changePercent` is omitted.
 Every request recomputes the statistics fingerprint for both months before reusing `monthly_summaries`.
 Adding, editing, moving, or deleting an expense therefore refreshes the summary on the next request when the statistics change.
-An empty current month never returns an older cached summary.
+An empty selected month never returns an older cached summary.
 The card rechecks on mount, window focus, or **Refresh**, including when returning from an expense screen.
 The demo expense screens currently store changes in browser session storage, so those changes do not affect the backend summary.
 If Gemini is unavailable or times out, `available` is false but calculated `stats` remain available.
+
+The authenticated **Spending Forecast** uses the current UTC month and includes recorded personal shares through the UTC date in `asOf`.
+Java projects the rest of the month using the median of post-cutoff spending in the last three completed months with recorded shares, provided at least two of those months contain records.
+Historical spending on and before the same day of the month establishes that records exist but does not add to the remaining-spend estimate.
+On the last calendar day, the forecast shows the recorded total when the month contains expenses.
+Java calculates the forecast and returns amounts as decimal strings.
 The summary uses the [application schema](../database/README.md) and backend configuration below.
 
 Focused offline tests, from the repository root:

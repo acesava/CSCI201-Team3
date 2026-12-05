@@ -61,6 +61,12 @@ class MonthlySummaryServiceTest {
         assertEquals(true, service.summarize(USER, null).get("available"));
     }
 
+    @Test void previousMonthRollsBackAcrossTheNewYear() {
+        var service = new MonthlySummaryService(new InMemoryRepository(), prompt -> fail("No recorded expenses"), CLOCK);
+
+        assertEquals("2025-12", service.summarize(USER, "previous").get("month"));
+    }
+
     @Test void removesCurrencySymbolsFromPercentagesInNewAndCachedSummaries() {
         var repo = repository(1500, 1000L);
         String raw = "Your share was $15.00. Dining was $100% of spending, and the change was $ 50.0%.";
