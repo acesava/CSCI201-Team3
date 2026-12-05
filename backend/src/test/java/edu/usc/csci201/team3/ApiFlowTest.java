@@ -53,7 +53,7 @@ class ApiFlowTest {
             if (reply == null) throw new IOException("Gemini down");
             return reply;
         };
-        ReceiptService.OcrEngine ocr = (image, psm) -> new Page("Coffee 4.50\nToast 6.00\nTax 0.50\nTotal 11.00", List.of(), image.getHeight());
+        ReceiptService.OcrEngine ocr = (image, psm, deadline) -> new Page("Coffee 4.50\nToast 6.00\nTax 0.50\nTotal 11.00", List.of(), image.getHeight());
         Api api = new Api(repo, new PasswordHasher(1_000), ocr, writer, sms, clock);
         handler = new Handler(new IpRateLimiter((key, expiry, limit) -> true, clock), () -> api);
     }
@@ -501,7 +501,7 @@ class ApiFlowTest {
             @Override public java.util.Optional<java.util.UUID> findSessionUser(String tokenHash, Instant now) {
                 throw new Database.UnavailableException(new java.sql.SQLException("down"));
             }
-        }, new PasswordHasher(1_000), (image, psm) -> null, prompt -> "", (to, message) -> {}, clock);
+        }, new PasswordHasher(1_000), (image, psm, deadline) -> null, prompt -> "", (to, message) -> {}, clock);
         handler = new Handler(new IpRateLimiter((key, expiry, limit) -> true, clock), () -> broken);
         assertEquals(503, call("GET", "/balances", "some-token", null).status());
     }

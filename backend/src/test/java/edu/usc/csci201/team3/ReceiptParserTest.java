@@ -45,6 +45,14 @@ class ReceiptParserTest {
         assertEquals(new ReceiptParser.DraftItem("Avocado Toast", 2, 1200), draft.items().get(1));
     }
 
+    @Test void readsPrintedAndOcrSplitDecimalsOnCurrencyLabelledTotals() {
+        assertEquals(5450L, ReceiptParser.extractTotal("Total : CHF 54.50"));
+        assertEquals(5450L, ReceiptParser.extractTotal("Total: CHE 54 50\nIncl. 7.6% MwSt 54.50 CHF: 3.85"));
+        assertNull(ReceiptParser.extractTotal("Total tax: CHF 54 50\nItem CHF 22 00"));
+        assertNull(ReceiptParser.extractTotal("Total: CHF 54 50 tax 3.85"));
+        assertNull(ReceiptParser.extractTotal("Total: CHF\nIncl. 7.6% MwSt 54.50 CHF: 3.85"));
+    }
+
     @Test void subtotalIsNotMistakenForTotal() {
         assertEquals(1099L, ReceiptParser.extractTotal("Subtotal 9.99\nTotal: $10.99"));
     }
