@@ -142,4 +142,10 @@ These tests fake Gemini and make no live Gemini requests.
 Missing database settings return `503` on every route except `/health`.
 Missing Gemini or Twilio settings only make summaries or texts report "unavailable".
 Twilio trial accounts can only text phone numbers verified in the Twilio console.
-Receipt scanning on Lambda also needs `libtesseract` and `leptonica` from a Lambda layer, plus more memory and a longer timeout than the starter's settings.
+## Native receipt scanning on Lambda
+
+The ARM64 Java 21 function loads Tesseract 5.5.3 and Leptonica 1.87.0 from `/opt/lib` and the English model from `/opt/tessdata`.
+The [receipt layer workflow](../.github/workflows/receipt-ocr-layer.yml) packages checksum-pinned Linux ARM64 libraries, then scans the known $20 receipt with the production JAR in a clean Amazon Linux 2023 Lambda runtime.
+Download the `receipt-ocr-arm64` artifact from a successful run and verify its `SHA256SUMS` after unpacking it.
+Publish the inner `team3-receipt-ocr-arm64.zip` as an ARM64 Java 21 Lambda layer and attach its version to the team function.
+Keep unrelated layer versions already attached to the function.
