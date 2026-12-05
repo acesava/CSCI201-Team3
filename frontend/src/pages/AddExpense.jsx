@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react'; import Sidebar from '../components/Sidebar';
 import { scanReceipt } from '../services/receipts';
+import { YOU, addParticipant, getParticipants } from '../services/expenses';
 
 function AddExpense() {
     const [savedDraft] = useState(() => {
@@ -39,16 +40,19 @@ function AddExpense() {
     const [expenseSuccess, setExpenseSuccess] = useState('');
 
     const [participants, setParticipants] = useState(
-        savedDraft?.participants ?? [
-            { id: 1, name: 'You' },
-            { id: 2, name: 'Jordan' },
-            { id: 3, name: 'Taylor' },
-            { id: 4, name: 'Morgan' }
-        ]
+        savedDraft?.participants ?? [{ id: YOU, name: 'You' }]
     );
+    const [addingParticipant, setAddingParticipant] = useState(false);
+
+    useEffect(() => {
+        if (savedDraft) return;
+        getParticipants()
+            .then(setParticipants)
+            .catch(error => setExpenseError(error.message));
+    }, [savedDraft]);
 
     const [selectedParticipants, setSelectedParticipants] =
-        useState(savedDraft?.participantIds ?? [1]);
+        useState(savedDraft?.participantIds ?? [YOU]);
     const [showParticipants, setShowParticipants] = useState(false);
 
     const [showAddParticipant, setShowAddParticipant] = useState(false);
@@ -60,7 +64,7 @@ function AddExpense() {
     const [scanSuccess, setScanSuccess] = useState('');
 
     const [payerId, setPayerId] = useState(
-        savedDraft?.payerId ?? 1
+        savedDraft?.payerId ?? YOU
     );
 
     const scanRequestRef = useRef(0);
@@ -164,7 +168,7 @@ function AddExpense() {
         setParticipantError('');
     }
 
-    function handleAddParticipant(event) {
+    async function handleAddParticipant(event) {
         event.preventDefault();
         setParticipantError('');
 
@@ -189,12 +193,19 @@ function AddExpense() {
             return;
         }
 
-        const newParticipant = {
-            id: crypto.randomUUID(),
-            name: name,
-            email: email,
-            phone: phone
-        };
+        if (addingParticipant) return;
+        setAddingParticipant(true);
+
+        let newParticipant;
+        try {
+            // The backend keeps name and phone only; email is used here for the duplicate check.
+            newParticipant = { ...(await addParticipant({ name, phone })), email };
+        } catch (error) {
+            setParticipantError(error.message);
+            return;
+        } finally {
+            setAddingParticipant(false);
+        }
 
         setParticipants(previous => [
             ...previous,
@@ -241,7 +252,8 @@ function AddExpense() {
             category: category,
             participantIds: selectedParticipants,
             participants: participants,
-            payerId: payerId
+            payerId: payerId,
+            entryMethod: receiptFile ? 'receipt' : 'manual'
         };
 
         if (!selectedParticipants.includes(payerId)) {
@@ -264,7 +276,7 @@ function AddExpense() {
         setAmount('');
         setDate(new Date().toLocaleDateString('en-CA'));
         setCategory('');
-        setSelectedParticipants([1]);
+        setSelectedParticipants([YOU]);
         setEntryMode('scan');
         setShowParticipants(false);
         setExpenseError('');
@@ -657,7 +669,7 @@ function AddExpense() {
                                             key={participant.id}
                                             value={String(participant.id)}
                                         >
-                                            {participant.id === 1
+                                            {participant.id === YOU
                                                 ? 'You'
                                                 : participant.name}
                                         </option>

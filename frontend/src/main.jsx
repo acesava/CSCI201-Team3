@@ -10,6 +10,9 @@ import SplitExpense from './pages/SplitExpense';
 import ExpenseDetails from './pages/ExpenseDetails';
 import History from './pages/History';
 import Balances from './pages/Balances';
+import { getToken } from './services/auth';
+
+const GUEST_PATHS = ['/', '/login', '/signup', '/health-check'];
 
 function ProjectStarter() {
   const [status, setStatus] = useState('Not checked');
@@ -58,6 +61,14 @@ function ProjectStarter() {
 
 function App() {
   const path = window.location.pathname;
+  const loggedIn = Boolean(getToken());
+
+  // Guests may still open /home and the other pages directly so the team can preview the UI without logging in.
+  // TODO: redirect guests on non-GUEST_PATHS to /login once the preview bypass is no longer needed.
+  if (loggedIn && path !== '/health-check' && GUEST_PATHS.includes(path)) {
+    window.location.replace('/home');
+    return null;
+  }
 
   switch (path) {
     case '/signup':
@@ -91,7 +102,10 @@ function App() {
       return <Balances />
 
     default:
-
+      if (loggedIn) {
+        window.location.replace('/home');
+        return null;
+      }
       return <Login />;
   }
 }

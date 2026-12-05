@@ -1,9 +1,25 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Sidebar from '../components/Sidebar';
+import {
+    changePassword,
+    clearSession,
+    deleteAccount,
+    getCurrentUser,
+    getToken,
+    logout,
+    updateProfile
+} from '../services/auth';
 
 function Profile() {
-    const [displayName, setDisplayName] = useState('Jane Doe');
-    const [email] = useState('jane@example.com');
+    // Without a token the page stays in preview mode with placeholder values and saves nothing.
+    const preview = !getToken();
+    const [displayName, setDisplayName] = useState(preview ? 'Jane Doe' : '');
+    const [email, setEmail] = useState(preview ? 'jane@example.com' : '');
+    const [profileError, setProfileError] = useState('');
+    const [deletePassword, setDeletePassword] = useState('');
+    const [deleteError, setDeleteError] = useState('');
+    const [deleting, setDeleting] = useState(false);
+    const [loggingOut, setLoggingOut] = useState(false);
     const [isEditingName, setIsEditingName] = useState(false);
     const [editedName, setEditedName] = useState(displayName);
     const [expenseNotifications, setExpenseNotifications] = useState(true);
@@ -17,6 +33,62 @@ function Profile() {
     const [confirmPassword, setConfirmPassword] = useState('');
     const [passwordError, setPasswordError] = useState('');
 
+    useEffect(() => {
+        if (preview) return;
+        getCurrentUser()
+            .then((user) => {
+                if (!user) {
+                    window.location.replace('/login');
+                    return;
+                }
+                setDisplayName(user.displayName);
+                setEditedName(user.displayName);
+                setEmail(user.email);
+                setExpenseNotifications(user.preferences.expenseNotifications);
+                setMonthlySummary(user.preferences.monthlySummaryEmail);
+                setCurrency(user.preferences.currency);
+            })
+            .catch((error) => setProfileError(error.message));
+    }, [preview]);
+
+    async function savePreferences(changes) {
+        if (preview) return;
+        setProfileError('');
+        try {
+            await updateProfile({ preferences: changes });
+        } catch (error) {
+            setProfileError(error.message);
+        }
+    }
+
+    async function handleDeleteAccount() {
+        if (preview || deleting) return;
+        if (!deletePassword) {
+            setDeleteError('Please enter your password.');
+            return;
+        }
+        setDeleting(true);
+        setDeleteError('');
+        try {
+            await deleteAccount(deletePassword);
+            window.location.replace('/signup');
+        } catch (error) {
+            setDeleteError(error.message);
+            setDeleting(false);
+        }
+    }
+
+    async function handleLogout() {
+        setLoggingOut(true);
+        try {
+            await logout();
+        } catch {
+            // Server-side revoke failed; still drop the local session so the user is signed out here.
+            clearSession();
+        }
+        window.location.replace('/login');
+    }
+
     const initials = displayName
         .trim()
         .split(/\s+/)
@@ -24,16 +96,26 @@ function Profile() {
         .map(name => name.charAt(0).toUpperCase())
         .join('');
 
-    function handleSaveName() {
+    async function handleSaveName() {
         if (!editedName.trim()) {
             return;
+        }
+
+        if (!preview) {
+            setProfileError('');
+            try {
+                await updateProfile({ displayName: editedName.trim() });
+            } catch (error) {
+                setProfileError(error.message);
+                return;
+            }
         }
 
         setDisplayName(editedName.trim());
         setIsEditingName(false);
     }
 
-    function handleChangePassword(e) {
+    async function handleChangePassword(e) {
         e.preventDefault();
         setPasswordError('');
 
@@ -57,7 +139,19 @@ function Profile() {
             return;
         }
 
-        setPasswordError('Validation passed. Backend integration pending.');
+        if (preview) {
+            setPasswordError('Log in to change your password.');
+            return;
+        }
+
+        try {
+            await changePassword(currentPassword, newPassword);
+        } catch (error) {
+            setPasswordError(error.message);
+            return;
+        }
+
+        closePasswordDialog();
     }
 
     function closePasswordDialog() {
@@ -73,6 +167,7 @@ function Profile() {
         <Sidebar />
 
         <main className="profile-content">
+            {profileError && <p className="page-error" role="alert">{profileError}</p>}
 
             {/* Page Header */}
             <div className="profile-header">
@@ -207,7 +302,10 @@ function Profile() {
                         type="checkbox"
                         role="switch"
                         checked={expenseNotifications}
-                        onChange={(e) => setExpenseNotifications(e.target.checked)}
+                        onChange={(e) => {
+                            setExpenseNotifications(e.target.checked);
+                            savePreferences({ expenseNotifications: e.target.checked });
+                        }}
                         />
                     </div>
 
@@ -222,7 +320,10 @@ function Profile() {
                         type="checkbox"
                         role="switch"
                         checked={monthlySummary}
-                        onChange={(e) => setMonthlySummary(e.target.checked)}
+                        onChange={(e) => {
+                            setMonthlySummary(e.target.checked);
+                            savePreferences({ monthlySummaryEmail: e.target.checked });
+                        }}
                         />
                     </div>
 
@@ -234,7 +335,10 @@ function Profile() {
                         <select
                         id="default-currency"
                         value={currency}
-                        onChange={(e) => setCurrency(e.target.value)}
+                        onChange={(e) => {
+                            setCurrency(e.target.value);
+                            savePreferences({ currency: e.target.value });
+                        }}
                         >
                         <option value="USD">USD ($)</option>
                         <option value="EUR">EUR (€)</option>
@@ -301,10 +405,31 @@ function Profile() {
                     your account information and expense history.
                 </p>
 
+                <div className="settings-field">
+                    <label htmlFor="delete-password">
+                        Enter your password to confirm
+                    </label>
+                    <input
+                        id="delete-password"
+                        type="password"
+                        autoComplete="current-password"
+                        value={deletePassword}
+                        onChange={(e) => setDeletePassword(e.target.value)}
+                    />
+                </div>
+
+                {deleteError && (
+                    <p className="password-message" role="alert">{deleteError}</p>
+                )}
+
                 <div className="dialog-actions">
                     <button
                     type="button"
-                    onClick={() => setShowDeleteDialog(false)}
+                    onClick={() => {
+                        setShowDeleteDialog(false);
+                        setDeletePassword('');
+                        setDeleteError('');
+                    }}
                     >
                     Cancel
                     </button>
@@ -312,9 +437,10 @@ function Profile() {
                     <button
                     type="button"
                     className="confirm-delete-button"
-                    disabled
+                    onClick={handleDeleteAccount}
+                    disabled={preview || deleting}
                     >
-                    Delete Account
+                    {deleting ? 'Deleting...' : 'Delete Account'}
                     </button>
                 </div>
                 </section>
@@ -345,9 +471,10 @@ function Profile() {
                     <button
                     type="button"
                     className="confirm-logout-button"
-                    disabled
+                    onClick={handleLogout}
+                    disabled={loggingOut}
                     >
-                    Log Out
+                    {loggingOut ? 'Logging out...' : 'Log Out'}
                     </button>
                 </div>
                 </section>

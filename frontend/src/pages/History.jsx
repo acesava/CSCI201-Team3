@@ -1,9 +1,16 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Sidebar from '../components/Sidebar';
-import { getExpenses } from '../services/mockExpenses';
+import { getExpenses } from '../services/expenses';
 
 export default function History() {
-    const [expenses] = useState(() => getExpenses());
+    const [expenses, setExpenses] = useState([]);
+    const [loadError, setLoadError] = useState('');
+
+    useEffect(() => {
+        getExpenses()
+            .then(setExpenses)
+            .catch(error => setLoadError(error.message));
+    }, []);
     const [searchQuery, setSearchQuery] = useState('');
     const [categoryFilter, setCategoryFilter] = useState('all');
     const [dateFilter, setDateFilter] = useState('all');
@@ -121,6 +128,7 @@ export default function History() {
             <Sidebar />
 
             <main className="history-content">
+                {loadError && <p className="page-error" role="alert">{loadError}</p>}
                 <div className="history-header">
                     <div>
                         <h1>History</h1>

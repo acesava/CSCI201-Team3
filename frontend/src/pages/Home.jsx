@@ -1,11 +1,30 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Sidebar from '../components/Sidebar';
 import MonthlySpendingInsights from '../components/MonthlySpendingInsights';
-import { getExpenses } from '../services/mockExpenses';
-import { calculateBalances } from '../services/balances';
+import { getBalanceSummary, getExpenses, isPreview } from '../services/expenses';
+import { getCurrentUser } from '../services/auth';
 
 function Home() {
-    const displayName = 'Jane Doe';
+    const [displayName, setDisplayName] = useState(isPreview() ? 'Jane Doe' : '');
+    const [expenses, setExpenses] = useState([]);
+    const [summary, setSummary] = useState({ totalYouOwe: 0, totalYouAreOwed: 0 });
+    const [loadError, setLoadError] = useState('');
+
+    useEffect(() => {
+        Promise.all([getExpenses(), getBalanceSummary()])
+            .then(([loadedExpenses, loadedSummary]) => {
+                setExpenses(loadedExpenses);
+                setSummary(loadedSummary);
+            })
+            .catch(error => setLoadError(error.message));
+
+        if (!isPreview()) {
+            getCurrentUser()
+                .then(user => user && setDisplayName(user.displayName))
+                .catch(() => {});
+        }
+    }, []);
+
     const initials = displayName
         .trim()
         .split(/\s+/)
@@ -13,13 +32,7 @@ function Home() {
         .map(name => name.charAt(0).toUpperCase())
         .join('');
 
-
-    const [expenses] = useState(() => getExpenses());
-
-    const {
-        totalYouOwe,
-        totalYouAreOwed
-    } = calculateBalances(expenses);
+    const { totalYouOwe, totalYouAreOwed } = summary;
 
     const totalExpensesCents = expenses.reduce(
         (total, expense) => total + expense.amountCents,
@@ -38,6 +51,7 @@ function Home() {
             <Sidebar />
 
             <main className="home-content">
+                {loadError && <p className="page-error" role="alert">{loadError}</p>}
                 <div className="home-header">
                     <div>
                         <h1>Home</h1>

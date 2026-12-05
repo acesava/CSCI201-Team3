@@ -6,6 +6,7 @@ export async function login(email, password) {
         password
     });
 
+    sessionStorage.removeItem('expenseDraft');
     localStorage.setItem('token', data.token);
     return data;
 }
@@ -17,6 +18,7 @@ export async function register(displayName, email, password) {
         password
     });
 
+    sessionStorage.removeItem('expenseDraft');
     localStorage.setItem('token', data.token);
     return data;
 }
@@ -27,6 +29,8 @@ export function getToken() {
 
 export function clearSession() {
     localStorage.removeItem('token');
+    // A half-entered expense holds the previous account's participant ids.
+    sessionStorage.removeItem('expenseDraft');
 }
 
 export async function getCurrentUser() {
@@ -61,5 +65,20 @@ export async function logout() {
         }
     }
 
+    clearSession();
+}
+export async function updateProfile(changes) {
+    return apiRequest('/me', 'PATCH', changes, getToken());
+}
+
+/** The backend signs out every session on a password change and returns a fresh one. */
+export async function changePassword(currentPassword, newPassword) {
+    const data = await apiRequest('/me/password', 'POST', { currentPassword, newPassword }, getToken());
+    localStorage.setItem('token', data.token);
+    return data;
+}
+
+export async function deleteAccount(password) {
+    await apiRequest('/me', 'DELETE', { password }, getToken());
     clearSession();
 }

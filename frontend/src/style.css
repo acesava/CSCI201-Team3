@@ -3239,3 +3239,11 @@ d .profile-logout-button {
   font-size: 11px;
   font-weight: 600;
 }
+.page-error {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #fdecea;
+  color: #9b2c2c;
+  font-size: 14px;
+}
