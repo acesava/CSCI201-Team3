@@ -11,6 +11,7 @@ import { apiRequest } from './api';
 import { clearSession, getToken } from './auth';
 import { calculateBalances } from './balances';
 import * as mock from './mockExpenses';
+import { addNotification } from './notifications';
 
 export const YOU = 1;
 
@@ -293,7 +294,17 @@ export async function createExpense(expense) {
       amountCents: participant.amountCents
     }));
   }
-  return call('/expenses', 'POST', body);
+  const result = await call('/expenses', 'POST', body);
+
+  await addNotification(
+    'expense',
+    'Expense added',
+    `${expense.name} was successfully added for $${(
+      expense.amountCents / 100
+    ).toFixed(2)}.`
+  );
+
+  return result;
 }
 
 /** Saves name, date, category, and notes edits without re-splitting the amounts. */
@@ -325,18 +336,34 @@ export async function updateExpense(expense) {
     }));
   }
   await call(`/expenses/${encodeURIComponent(expense.id)}`, 'PUT', body);
+
+  await addNotification(
+    'expense',
+    'Expense updated',
+    `${expense.name} was successfully updated.`
+  );
+
   return getExpenseById(expense.id);
 }
 
 export async function deleteExpense(id) {
   if (isPreview()) return mock.deleteExpense(id);
+
+  const expense = await getExpenseById(id);
+
   await call(`/expenses/${encodeURIComponent(id)}`, 'DELETE');
-  // "Mark as Paid" payments belong to this expense; leaving them would turn into a debt in the other direction.
-  // Person-level "Settle Up" payments have no note and are kept.
+
   const { settlements } = await call('/settlements');
+
   await Promise.all(settlements
     .filter(settlement => settlement.note === expenseNote(id))
     .map(settlement => call(`/settlements/${settlement.id}`, 'DELETE')));
+
+  await addNotification(
+    'expense',
+    'Expense deleted',
+    `${expense.name} was successfully deleted.`
+  );
 }
 
 // ---- Receipt images (API mode only; guests keep the sample data's receiptUrl) ----
@@ -408,18 +435,54 @@ export async function getParticipants() {
 /** The backend stores a name and an optional phone number; it has no email field. */
 export async function addParticipant({ name, phone }) {
   if (isPreview()) return { id: crypto.randomUUID(), name, phone };
-  const created = await call('/participants', 'POST', { displayName: name, phone: phone || null });
-  return { id: created.id, name: created.displayName, phone: created.phone };
+
+  const created = await call('/participants', 'POST', {
+    displayName: name,
+    phone: phone || null
+  });
+
+  await addNotification(
+    'participant',
+    'Participant added',
+    `${created.displayName} was added to your participants.`
+  );
+
+  return {
+    id: created.id,
+    name: created.displayName,
+    phone: created.phone
+  };
 }
 
 // ---- Balances and settlements ----
 
-async function recordSettlement(fromParticipantId, toParticipantId, amountCents, note = null) {
-  const settlement = await call('/settlements', 'POST', { fromParticipantId, toParticipantId, amountCents, note });
-  // Payments you send are saved as pending until confirmed; you are confirming your own payment here.
+async function recordSettlement(
+  fromParticipantId,
+  toParticipantId,
+  amountCents,
+  note = null
+) {
+  const settlement = await call('/settlements', 'POST', {
+    fromParticipantId,
+    toParticipantId,
+    amountCents,
+    note
+  });
+
   if (settlement.status === 'pending') {
     await call(`/settlements/${settlement.id}/confirm`, 'POST');
   }
+
+  const amount = `$${(amountCents / 100).toFixed(2)}`;
+  const isExpensePayment = note?.startsWith('expense:');
+
+  await addNotification(
+    'settlement',
+    isExpensePayment ? 'Payment recorded' : 'Balance settled',
+    isExpensePayment
+      ? `A payment of ${amount} was successfully recorded.`
+      : `A balance of ${amount} was successfully settled.`
+  );
 }
 
 /**

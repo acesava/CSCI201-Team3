@@ -6,6 +6,7 @@ import { YOU, addParticipant, getParticipants, isPreview } from '../services/exp
 // so it must survive in sessionStorage, and a quota error must not lose the draft itself.
 const RECEIPT_KEY = 'expenseDraftReceipt';
 import ProfileAvatar from '../components/ProfileAvatar';
+import NotificationBell from '../components/NotificationBell';
 
 function AddExpense() {
     const [savedDraft] = useState(() => {
@@ -360,26 +361,7 @@ function AddExpense() {
                     </div>
 
                     <div className="profile-header-actions">
-                        <button
-                            type="button"
-                            className="notification-button"
-                            aria-label="Notifications"
-                            disabled
-                        >
-                            <svg
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="1.8"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                aria-hidden="true"
-                            >
-                                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
-                                <path d="M10 21h4" />
-                            </svg>
-                        </button>
-
+                        <NotificationBell />
                         <ProfileAvatar />
                     </div>
                 </div>
