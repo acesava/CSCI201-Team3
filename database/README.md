@@ -72,6 +72,15 @@ end;
 $checks$;
 ```
 
+## Migration 003: receipt images
+
+[003_receipt_images.sql](migrations/003_receipt_images.sql) adds `team3_app.receipt_images`, one stored receipt photo per expense.
+Nothing applies migrations automatically; the backend deploy only uploads the jar and checks `/health`, which does not touch the database.
+The owner must run 003 manually in the Supabase SQL Editor before merging the backend change that uses it.
+Use the same procedure as the first installation above: insert the precheck and the temporary `grant csci201_lambda_app to postgres ... set true` right after `begin;`, and the `reset role`, revoke, and checks right before `commit;`.
+If the backend is merged first, the deploy health check still passes, but `GET /expenses`, `GET /expenses/{id}`, and the `/expenses/{id}/receipt` routes return 503 for every user until 003 is applied.
+Images are deleted with their expense, and therefore with the account.
+
 ## Scheduled database health check
 
 The `Supabase database health` GitHub Actions workflow checks database connectivity directly every eight hours, at 00:17, 08:17, and 16:17 UTC.

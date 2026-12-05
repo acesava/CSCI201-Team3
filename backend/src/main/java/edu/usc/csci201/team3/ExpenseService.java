@@ -5,8 +5,10 @@ import edu.usc.csci201.team3.Models.Amount;
 import edu.usc.csci201.team3.Models.Expense;
 import edu.usc.csci201.team3.Models.Item;
 import edu.usc.csci201.team3.Models.Participant;
+import edu.usc.csci201.team3.Models.ReceiptImage;
 import edu.usc.csci201.team3.Models.Settlement;
 import edu.usc.csci201.team3.Models.User;
+import java.awt.image.BufferedImage;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -14,6 +16,7 @@ import java.time.YearMonth;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -48,6 +51,7 @@ final class ExpenseService {
         Expense expense = buildExpense(UUID.randomUUID(), user, people, body, clock.instant());
         repo.saveExpense(expense);
         Map<String, Object> view = Views.expense(expense, names(people), true);
+        view.put("hasReceipt", false);
         if (Boolean.TRUE.equals(body.optionalBoolean("notify"))) view.put("notifications", sendShares(user, people, expense));
         return view;
     }
@@ -57,7 +61,7 @@ final class ExpenseService {
         List<Participant> people = participants.all(user);
         Expense updated = buildExpense(existing.id(), user, people, body, existing.createdAt());
         repo.saveExpense(updated);
-        return Views.expense(updated, names(people), true);
+        return withReceiptFlag(Views.expense(updated, names(people), true), user, expenseId);
     }
 
     void delete(User user, UUID expenseId) {
@@ -66,7 +70,33 @@ final class ExpenseService {
     }
 
     Map<String, Object> get(User user, UUID expenseId) {
-        return Views.expense(require(user, expenseId), names(participants.all(user)), true);
+        return withReceiptFlag(Views.expense(require(user, expenseId), names(participants.all(user)), true), user, expenseId);
+    }
+
+    private Map<String, Object> withReceiptFlag(Map<String, Object> view, User user, UUID expenseId) {
+        view.put("hasReceipt", repo.findExpenseIdsWithReceipts(user.id()).contains(expenseId));
+        return view;
+    }
+
+    // ---- Receipt images ----
+
+    /** Stores (or replaces) the receipt photo for one of the user's expenses as a downscaled JPEG. */
+    void putReceipt(User user, UUID expenseId, Body body) {
+        // Ownership first, so a bad image never reveals whether someone else's expense exists.
+        require(user, expenseId);
+        BufferedImage image = ReceiptService.decode(body.text("imageBase64", ReceiptService.MAX_IMAGE_BYTES * 2));
+        repo.saveReceiptImage(expenseId, new ReceiptImage("image/jpeg", ReceiptService.toStoredJpeg(image)));
+    }
+
+    Map<String, Object> getReceipt(User user, UUID expenseId) {
+        require(user, expenseId);
+        ReceiptImage receipt = repo.findReceiptImage(expenseId).orElseThrow(() -> ApiException.notFound("Receipt"));
+        return Map.of("contentType", receipt.contentType(), "imageBase64", Base64.getEncoder().encodeToString(receipt.image()));
+    }
+
+    void deleteReceipt(User user, UUID expenseId) {
+        require(user, expenseId);
+        repo.deleteReceiptImage(expenseId);
     }
 
     /** Expense history, optionally for one month (YYYY-MM). */
@@ -81,9 +111,11 @@ final class ExpenseService {
         List<Participant> people = participants.all(user);
         UUID self = selfId(people);
         Map<UUID, String> names = names(people);
+        Set<UUID> withReceipts = repo.findExpenseIdsWithReceipts(user.id());
         List<Map<String, Object>> views = new ArrayList<>();
         for (Expense e : repo.listExpenses(user.id(), from, to)) {
             Map<String, Object> view = Views.expense(e, names, false);
+            view.put("hasReceipt", withReceipts.contains(e.id()));
             view.put("yourShareCents", e.shares().stream().filter(s -> s.participantId().equals(self)).mapToLong(Amount::amountCents).sum());
             views.add(view);
         }

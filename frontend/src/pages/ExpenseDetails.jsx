@@ -5,7 +5,9 @@ import {
     getExpenseById,
     updateExpense,
     deleteExpense,
-    markParticipantPaid
+    markParticipantPaid,
+    getExpenseReceipt,
+    deleteExpenseReceipt
 } from '../services/expenses';
 import ProfileAvatar from '../components/ProfileAvatar';
 
@@ -36,6 +38,48 @@ export default function ExpenseDetails() {
 
     const [showReceiptDialog, setShowReceiptDialog] =
         useState(false);
+
+    // Kept apart from `expense` because edits and "Mark as Paid" reload the expense without the image.
+    const [storedReceiptUrl, setStoredReceiptUrl] = useState(null);
+    const [receiptError, setReceiptError] = useState('');
+    const [removingReceipt, setRemovingReceipt] = useState(false);
+    const hasStoredReceipt = Boolean(expense?.hasReceipt);
+
+    useEffect(() => {
+        if (!hasStoredReceipt) {
+            setStoredReceiptUrl(null);
+            return;
+        }
+        let cancelled = false;
+        setReceiptError('');
+        getExpenseReceipt(expenseId)
+            .then(url => {
+                if (!cancelled) setStoredReceiptUrl(url);
+            })
+            .catch(error => {
+                if (!cancelled) setReceiptError(error.message);
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [expenseId, hasStoredReceipt]);
+
+    const receiptUrl = expense?.receiptUrl || storedReceiptUrl;
+
+    async function handleRemoveReceipt() {
+        setRemovingReceipt(true);
+        setReceiptError('');
+        try {
+            await deleteExpenseReceipt(expenseId);
+            setStoredReceiptUrl(null);
+            setShowReceiptDialog(false);
+            setExpense(previous => ({ ...previous, hasReceipt: false }));
+        } catch (error) {
+            setReceiptError(error.message);
+        } finally {
+            setRemovingReceipt(false);
+        }
+    }
 
     const payerId = expense?.payerId ?? YOU;
     const isCurrentUserPayer = payerId === YOU;
@@ -369,10 +413,10 @@ export default function ExpenseDetails() {
                     <section className="expense-receipt-card">
                         <h2>Receipt</h2>
 
-                        {expense.receiptUrl ? (
+                        {receiptUrl ? (
                             <div className="expense-receipt-preview">
                                 <img
-                                    src={expense.receiptUrl}
+                                    src={receiptUrl}
                                     alt={`Receipt for ${expense.name}`}
                                     className="expense-receipt-image"
                                 />
@@ -401,6 +445,8 @@ export default function ExpenseDetails() {
                                     </svg>
                                 </button>
                             </div>
+                        ) : hasStoredReceipt && !receiptError ? (
+                            <p role="status">Loading receipt...</p>
                         ) : (
                             <div className="expense-receipt-empty">
                                 <svg
@@ -416,6 +462,21 @@ export default function ExpenseDetails() {
                                 <h3>No Receipt Attached</h3>
                                 <p>This expense does not have a receipt.</p>
                             </div>
+                        )}
+
+                        {storedReceiptUrl && (
+                            <button
+                                type="button"
+                                className="remove-receipt-button"
+                                onClick={handleRemoveReceipt}
+                                disabled={removingReceipt}
+                            >
+                                {removingReceipt ? 'Removing...' : 'Remove Receipt'}
+                            </button>
+                        )}
+
+                        {receiptError && (
+                            <p role="alert">{receiptError}</p>
                         )}
                     </section>
                 </div>
@@ -484,7 +545,7 @@ export default function ExpenseDetails() {
                     )}
                 </section>
 
-                {showReceiptDialog && expense.receiptUrl && (
+                {showReceiptDialog && receiptUrl && (
                     <div
                         className="profile-dialog-overlay"
                         onClick={() => setShowReceiptDialog(false)}
@@ -512,7 +573,7 @@ export default function ExpenseDetails() {
                             </div>
 
                             <img
-                                src={expense.receiptUrl}
+                                src={receiptUrl}
                                 alt={`Enlarged receipt for ${expense.name}`}
                                 className="receipt-dialog-image"
                             />

@@ -82,6 +82,15 @@ final class Api {
             expenses.delete(user, id(p, 0));
             return noContent();
         }
+        if ((p = req.match("PUT", "/expenses/{}/receipt")) != null) {
+            expenses.putReceipt(user, id(p, 0), body(req));
+            return noContent();
+        }
+        if ((p = req.match("GET", "/expenses/{}/receipt")) != null) return ok(expenses.getReceipt(user, id(p, 0)));
+        if ((p = req.match("DELETE", "/expenses/{}/receipt")) != null) {
+            expenses.deleteReceipt(user, id(p, 0));
+            return noContent();
+        }
         if ((p = req.match("POST", "/expenses/{}/notify")) != null) return ok(expenses.notify(user, id(p, 0)));
         if (req.match("POST", "/splits/preview") != null) return ok(expenses.preview(body(req)));
 

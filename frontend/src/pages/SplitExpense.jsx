@@ -1,7 +1,10 @@
 import React, { useState } from 'react';
 import Sidebar from '../components/Sidebar';
-import { YOU, createExpense } from '../services/expenses';
+import { YOU, createExpense, uploadExpenseReceipt } from '../services/expenses';
 import ProfileAvatar from '../components/ProfileAvatar';
+
+// Written by AddExpense.jsx: a downscaled JPEG data URL of the scanned or uploaded receipt.
+const RECEIPT_KEY = 'expenseDraftReceipt';
 
 export default function SplitExpense() {
     const [expenseDraft] = useState(() => {
@@ -17,6 +20,7 @@ export default function SplitExpense() {
     const totalAmount = (expenseDraft?.amountCents ?? 0) / 100;
     const [saveMessage, setSaveMessage] = useState('');
     const [saving, setSaving] = useState(false);
+    const [receiptWarning, setReceiptWarning] = useState('');
     const [splitMethod, setSplitMethod] = useState('equal');
     const [selectedParticipants, setSelectedParticipants] =
         useState(expenseDraft?.participantIds ?? []);
@@ -178,18 +182,38 @@ export default function SplitExpense() {
 
         setSaving(true);
         setSaveMessage('');
+        let created;
         try {
-            await createExpense(newExpense);
-
-            sessionStorage.removeItem('expenseDraft');
-
-            window.location.href = '/history';
+            created = await createExpense(newExpense);
         } catch (error) {
             setSaveMessage(
                 error.message || 'Unable to save expense. Please try again.'
             );
             setSaving(false);
+            return;
         }
+
+        // The expense is saved; from here on Save stays disabled so a retry cannot create a duplicate.
+        sessionStorage.removeItem('expenseDraft');
+        const receipt = sessionStorage.getItem(RECEIPT_KEY);
+        sessionStorage.removeItem(RECEIPT_KEY);
+
+        let receiptProblem = expenseDraft.receiptNotKept
+            ? 'The receipt photo was too large to keep, so it was not attached.'
+            : '';
+        if (receipt && created?.id) {
+            try {
+                await uploadExpenseReceipt(created.id, receipt);
+            } catch (error) {
+                receiptProblem = `The receipt photo could not be attached: ${error.message}`;
+            }
+        }
+
+        if (receiptProblem) {
+            setReceiptWarning(`Expense saved. ${receiptProblem}`);
+            return;
+        }
+        window.location.href = '/history';
     }
 
     return (
@@ -404,6 +428,7 @@ export default function SplitExpense() {
                         type="button"
                         className="split-back-button"
                         onClick={handleBack}
+                        disabled={saving}
                     >
                         Back
                     </button>
@@ -414,13 +439,21 @@ export default function SplitExpense() {
                         onClick={handleSaveExpense}
                         disabled={!isSplitValid || saving}
                     >
-                        {saving ? 'Saving...' : 'Save Expense'}
+                        {receiptWarning ? 'Saved' : saving ? 'Saving...' : 'Save Expense'}
                     </button>
                 </div>
 
                 {saveMessage && (
                     <p className="split-save-message" role="status">
                         {saveMessage}
+                    </p>
+                )}
+
+                {receiptWarning && (
+                    <p className="split-save-message" role="status">
+                        {receiptWarning}
+                        {' '}
+                        <a href="/history">Continue to History</a>
                     </p>
                 )}
             </main>
