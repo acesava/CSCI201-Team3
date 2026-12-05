@@ -1,17 +1,24 @@
 import { apiRequest } from './api';
 import { clearSession, getToken } from './auth';
 
-export async function getMonthlyInsights() {
+export function getMonthlyInsights() {
+  return getSpendingReport('/summaries/monthly?month=previous');
+}
+
+export function getSpendingForecast() {
+  return getSpendingReport('/summaries/forecast');
+}
+
+async function getSpendingReport(path) {
   const token = getToken();
   if (!token) {
-    const error = new Error('Log in to view your monthly spending insights.');
+    const error = new Error('Log in to view your spending reports.');
     error.status = 401;
     throw error;
   }
 
   try {
-    // The backend chooses the current UTC month and the user from the session.
-    return await apiRequest('/summaries/monthly', 'GET', null, token);
+    return await apiRequest(path, 'GET', null, token);
   } catch (error) {
     if (error.status === 401 && getToken() === token) clearSession();
     throw error;

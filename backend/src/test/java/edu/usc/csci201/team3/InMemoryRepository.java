@@ -146,10 +146,10 @@ class InMemoryRepository implements Repository {
         settlements.remove(settlementId);
     }
 
-    public synchronized List<ShareRow> findMonthlyShares(UUID userId, YearMonth month) {
+    public synchronized List<ShareRow> findSharesBetween(UUID userId, LocalDate from, LocalDate toExclusive) {
         List<ShareRow> rows = new ArrayList<>();
         for (Expense e : expenses.values()) {
-            if (!e.ownerId().equals(userId) || !YearMonth.from(e.date()).equals(month)) continue;
+            if (!e.ownerId().equals(userId) || e.date().isBefore(from) || !e.date().isBefore(toExclusive)) continue;
             for (Amount share : e.shares()) {
                 Participant p = participants.get(share.participantId());
                 if (p != null && p.isSelf()) rows.add(new ShareRow(e.date(), e.category(), share.amountCents()));

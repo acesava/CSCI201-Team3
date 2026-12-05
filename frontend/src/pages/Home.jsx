@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import Sidebar from '../components/Sidebar';
-import MonthlySpendingInsights from '../components/MonthlySpendingInsights';
+import MonthlySpendingInsights, { SpendingForecast } from '../components/MonthlySpendingInsights';
 import { getBalanceSummary, getExpenses, isPreview } from '../services/expenses';
 import { getCurrentUser } from '../services/auth';
 import ProfileAvatar from '../components/ProfileAvatar';
@@ -169,12 +169,7 @@ function Home() {
                 </section>
                 <div className="home-insights-grid">
                     <MonthlySpendingInsights />
-
-                    <section className="home-insight-card">
-                        <h2>Spending Forecast</h2>
-
-                        {/* Spending Forecast component goes here */}
-                    </section>
+                    <SpendingForecast />
                 </div>
             </main>
         </div>

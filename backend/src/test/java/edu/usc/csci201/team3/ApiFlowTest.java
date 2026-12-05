@@ -311,6 +311,70 @@ class ApiFlowTest {
         return reply.json().get("id").asText();
     }
 
+    @Test void dashboardInsightSelectsTheLastCompletedMonth() {
+        String token = register("alex@usc.edu");
+        String me = selfId(token);
+        String friend = participant(token, "Friend", null);
+        summaryExpense(token, "2026-09-30", me, friend);
+        summaryExpense(token, "2026-10-01", me, friend);
+        summaryExpense(token, "2026-10-31", me, friend);
+        summaryExpense(token, "2026-11-01", me, friend);
+
+        Reply reply = call("GET", "/summaries/monthly?month=previous", token, null);
+        assertEquals(200, reply.status());
+        assertEquals("2026-10", reply.json().get("month").asText());
+        assertEquals("30.00", reply.json().at("/stats/total").asText());
+        assertEquals("15.00", reply.json().at("/stats/previousTotal").asText());
+    }
+
+    @Test void forecastUsesOnlyPrivateSharesThroughTodayAndRefreshesAfterADelete() {
+        String path = "/summaries/forecast";
+        assertEquals(401, call("GET", path, null, null).status());
+        String token = register("alex@usc.edu");
+        String other = register("sam@usc.edu");
+        String me = selfId(token);
+        String friend = participant(token, "Friend", null);
+        summaryExpense(token, "2026-07-31", me, friend);
+        summaryExpense(token, "2026-09-21", me, friend);
+        summaryExpense(token, "2026-10-20", me, friend);
+        summaryExpense(token, "2026-10-21", me, friend);
+        String historical = summaryExpense(token, "2026-10-31", me, friend);
+        summaryExpense(token, "2026-11-20", me, friend);
+        summaryExpense(token, "2026-11-21", me, friend);
+
+        Reply reply = call("GET", path, token, null);
+        assertEquals(200, reply.status());
+        JsonNode forecast = reply.json();
+        assertEquals("2026-11", forecast.get("month").asText());
+        assertEquals("2026-11-20", forecast.get("asOf").asText());
+        assertEquals(10, forecast.get("remainingDays").asInt());
+        assertEquals(2, forecast.get("historicalMonths").asInt());
+        assertEquals("15.00", forecast.get("spentToDate").asText());
+        assertEquals("37.50", forecast.get("estimatedTotal").asText());
+
+        assertEquals(204, call("DELETE", "/expenses/" + historical, token, null).status());
+        assertEquals("30.00", call("GET", path, token, null).json().get("estimatedTotal").asText());
+        JsonNode privateResult = call("GET", path, other, null).json();
+        assertEquals("0.00", privateResult.get("spentToDate").asText());
+        assertFalse(privateResult.get("available").asBoolean());
+        assertFalse(privateResult.has("estimatedTotal"));
+        assertTrue(prompts.isEmpty(), "Forecasting is independent of the AI writer");
+    }
+
+    @Test void forecastStillShowsActualSpendingWithInsufficientHistory() {
+        String token = register("alex@usc.edu");
+        String me = selfId(token);
+        String friend = participant(token, "Friend", null);
+        summaryExpense(token, "2026-10-21", me, friend);
+        summaryExpense(token, "2026-11-03", me, friend);
+
+        JsonNode forecast = call("GET", "/summaries/forecast", token, null).json();
+        assertEquals("15.00", forecast.get("spentToDate").asText());
+        assertEquals(1, forecast.get("historicalMonths").asInt());
+        assertFalse(forecast.get("available").asBoolean());
+        assertFalse(forecast.has("estimatedTotal"));
+    }
+
     @Test void monthlySummaryIsPrivateAndUsesIndividualSharesAcrossCalendarMonths() {
         assertEquals(401, call("GET", "/summaries/monthly", null, null).status());
         assertEquals(401, call("GET", "/summaries/monthly", "invalid", null).status());

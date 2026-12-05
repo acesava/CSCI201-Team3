@@ -27,15 +27,16 @@ async function service(fetch, token = 'test-token') {
   }
   return {
     getMonthlyInsights: modules.insights.namespace.getMonthlyInsights,
+    getSpendingForecast: modules.insights.namespace.getSpendingForecast,
     token: () => storedToken,
     hasExpenseDraft: () => session.has('expenseDraft')
   };
 }
 
-test('uses the authenticated session and preserves calculated decimal strings', async () => {
+test('requests the last completed month with the authenticated session', async () => {
   const body = { month: '2026-11', available: true, stats: { total: '15.00' }, summary: 'Fake Gemini summary.' };
   const api = await service(async (url, options) => {
-    assert.equal(url, 'https://test.invalid/summaries/monthly');
+    assert.equal(url, 'https://test.invalid/summaries/monthly?month=previous');
     assert.equal(options.headers.Authorization, 'Bearer test-token');
     assert.equal(options.method, 'GET');
     assert.ok(options.signal instanceof AbortSignal);
@@ -44,9 +45,20 @@ test('uses the authenticated session and preserves calculated decimal strings', 
   assert.deepEqual(await api.getMonthlyInsights(), body);
 });
 
+test('fetches the forecast for the authenticated user and preserves decimal strings', async () => {
+  const body = { month: '2026-12', available: true, spentToDate: '120.00', estimatedTotal: '295.00' };
+  const api = await service(async (url, options) => {
+    assert.equal(url, 'https://test.invalid/summaries/forecast');
+    assert.equal(options.headers.Authorization, 'Bearer test-token');
+    return Response.json(body);
+  });
+  assert.deepEqual(await api.getSpendingForecast(), body);
+});
+
 test('does not request private data without a token', async () => {
   const api = await service(() => assert.fail('No request should be sent'), null);
   await assert.rejects(api.getMonthlyInsights(), error => error.status === 401);
+  await assert.rejects(api.getSpendingForecast(), error => error.status === 401);
 });
 
 test('clears an expired session after a 401', async () => {
