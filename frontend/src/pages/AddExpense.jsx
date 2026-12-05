@@ -46,11 +46,26 @@ function AddExpense() {
     const [addingParticipant, setAddingParticipant] = useState(false);
 
     useEffect(() => {
-        if (savedDraft) return;
         getParticipants()
-            .then(setParticipants)
+            .then(latestParticipants => {
+                setParticipants(latestParticipants);
+
+                const validIds = new Set(
+                    latestParticipants.map(participant => participant.id)
+                );
+
+                setSelectedParticipants(previous => {
+                    const validSelections = previous.filter(
+                        id => validIds.has(id)
+                    );
+
+                    return validSelections.length > 0
+                        ? validSelections
+                        : [YOU];
+                });
+            })
             .catch(error => setExpenseError(error.message));
-    }, [savedDraft]);
+    }, []);
 
     const [selectedParticipants, setSelectedParticipants] =
         useState(savedDraft?.participantIds ?? [YOU]);
@@ -580,19 +595,19 @@ function AddExpense() {
                                     <div className="participant-dropdown">
 
                                         {participants.map(participant => (
-                                                <label
-                                                    key={participant.id}
-                                                    className="participant-option"
-                                                >
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={selectedParticipants.includes(participant.id)}
-                                                        onChange={() => toggleParticipant(participant.id)}
-                                                    />
+                                            <label
+                                                key={participant.id}
+                                                className="participant-option"
+                                            >
+                                                <input
+                                                    type="checkbox"
+                                                    checked={selectedParticipants.includes(participant.id)}
+                                                    onChange={() => toggleParticipant(participant.id)}
+                                                />
 
-                                                    <span>{participant.name}</span>
-                                                </label>
-                                            ))}
+                                                <span>{participant.name}</span>
+                                            </label>
+                                        ))}
 
                                     </div>
                                 )}
