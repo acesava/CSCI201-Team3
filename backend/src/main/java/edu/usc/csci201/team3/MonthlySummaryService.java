@@ -22,6 +22,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.regex.Pattern;
 
 /**
  * AI monthly spending summary. Two worker threads load the selected and previous month concurrently,
@@ -29,6 +30,8 @@ import java.util.concurrent.TimeoutException;
  */
 final class MonthlySummaryService {
     static final int DAILY_GENERATION_LIMIT = 10;
+    private static final Pattern CURRENCY_PREFIX_ON_PERCENTAGE =
+            Pattern.compile("\\$\\h*(?=[+-]?\\d+(?:,\\d{3})*(?:\\.\\d+)?\\h*%)");
     private final Repository repo;
     private final SummaryWriter writer;
     private final Clock clock;
@@ -55,14 +58,15 @@ final class MonthlySummaryService {
         String fingerprint = fingerprint(stats);
         Optional<CachedSummary> cached = repo.findSummary(user.id(), month);
         if (cached.isPresent() && cached.get().fingerprint().equals(fingerprint)) {
-            return withSummary(result, cached.get().summary(), cached.get().createdAt().toString());
+            String summary = normalizePercentageFormatting(cached.get().summary());
+            return withSummary(result, summary, cached.get().createdAt().toString());
         }
         LocalDate today = LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC);
         if (!repo.consumeQuota(user.id(), "summary", today, DAILY_GENERATION_LIMIT)) {
             return unavailable(result, "You have reached today's summary limit. Your statistics are still shown above.");
         }
         try {
-            String summary = writer.write(prompt(stats));
+            String summary = normalizePercentageFormatting(writer.write(prompt(stats)));
             repo.saveSummary(user.id(), month, fingerprint, summary, clock.instant());
             return withSummary(result, summary, clock.instant().toString());
         } catch (InterruptedException interrupted) {
@@ -102,13 +106,18 @@ final class MonthlySummaryService {
                 You write short spending summaries for a bill-splitting app.
                 Using ONLY the statistics below, write two or three friendly sentences about the user's share of spending for %s.
                 Mention the top categories. %s
-                Do not invent numbers, merchants, or advice that the statistics do not support. Amounts are US dollars.
+                Do not invent numbers, merchants, or advice that the statistics do not support.
+                Use "$" for US dollar amounts. Format percentages with a trailing percent sign and no currency symbol.
                 Statistics (JSON): %s
                 """.formatted(stats.month(), stats.hasComparison()
                         ? (stats.previousTotal().signum() == 0
                             ? "The previous month total is zero. Mention the dollar change, but do not give a percentage change."
                             : "Compare with the previous month using the change values given.")
                         : "There is no previous-month data, so do not make any month-to-month comparison.", json);
+    }
+
+    private static String normalizePercentageFormatting(String summary) {
+        return CURRENCY_PREFIX_ON_PERCENTAGE.matcher(summary).replaceAll("");
     }
 
     private static String fingerprint(SpendingStats stats) {
