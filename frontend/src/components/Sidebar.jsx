@@ -1,10 +1,26 @@
 import React from 'react';
-import { getToken } from '../services/auth';
+import { getToken, logout } from '../services/auth';
+import { useState } from 'react';
 import { resetMockExpenses } from '../services/mockExpenses';
 
 function Sidebar() {
     const pathname = window.location.pathname;
     const isGuest = !getToken();
+    const [isLoggingOut, setIsLoggingOut] = useState(false);
+    const [logoutError, setLogoutError] = useState('');
+
+    async function handleLogout() {
+        setIsLoggingOut(true);
+        setLogoutError('');
+
+        try {
+            await logout();
+            window.location.replace('/login');
+        } catch (error) {
+            setLogoutError('Unable to log out. Please try again.');
+            setIsLoggingOut(false);
+        }
+    }
 
     function handleExitGuest() {
         resetMockExpenses();
@@ -131,6 +147,40 @@ function Sidebar() {
                     >
                         Exit Guest Mode
                     </button>
+                </div>
+            )}
+            {!isGuest && (
+                <div className="sidebar-user-actions">
+                    <button
+                        type="button"
+                        className="sidebar-logout-button"
+                        onClick={handleLogout}
+                        disabled={isLoggingOut}
+                    >
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                        >
+                            <path d="M10 17l5-5-5-5" />
+                            <path d="M15 12H3" />
+                            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+                        </svg>
+
+                        <span>
+                            {isLoggingOut ? 'Logging out...' : 'Logout'}
+                        </span>
+                    </button>
+
+                    {logoutError && (
+                        <p className="sidebar-logout-error" role="alert">
+                            {logoutError}
+                        </p>
+                    )}
                 </div>
             )}
         </aside>
